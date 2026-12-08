@@ -1,0 +1,152 @@
+{
+  "version": "1.0.0",
+  "specLevel": "spec-anchored",
+  "organization": "Copperline",
+  "pinnedPlatform": {
+    "piPackage": "@earendil-works/pi-coding-agent",
+    "piVersion": "1.8.0",
+    "harborVersion": "0.28.0",
+    "harborAgentAdapter": "pi"
+  },
+  "routing": {
+    "enabledByDefault": true,
+    "activeEngine": "rule-scorer",
+    "defaultPinnedModel": "google/gemini-4-hydrogen",
+    "defaultEffort": "medium",
+    "initialModel": "google/gemini-3.5-flash-lite",
+    "initialEffort": "medium",
+    "subtaskDefaultModel": "groq/openai/gpt-oss-20b",
+    "subtaskDefaultEffort": "medium"
+  },
+  "models": {
+    "google/gemini-4-hydrogen": {
+      "provider": "google",
+      "id": "gemini-4-hydrogen",
+      "tier": 3,
+      "role": "frontier",
+      "allowedEfforts": ["low", "medium", "high", "xhigh"],
+      "defaultEffort": "medium",
+      "pricesPer1M": {
+        "input": 1.5,
+        "cacheRead": 0.075,
+        "cacheWrite": 0.0,
+        "output": 7.5
+      },
+      "cache": {
+        "minTokens": 4096,
+        "ttlSec": 300,
+        "effortChangeResetsCache": true
+      },
+      "maxPrefixTokens": 900000,
+      "primaryPool": true
+    },
+    "google/gemini-3.5-flash-lite": {
+      "provider": "google",
+      "id": "gemini-3.5-flash-lite",
+      "tier": 2,
+      "role": "workhorse",
+      "allowedEfforts": ["minimal", "low", "medium", "high"],
+      "defaultEffort": "medium",
+      "pricesPer1M": {
+        "input": 0.3,
+        "cacheRead": 0.03,
+        "cacheWrite": 0.0,
+        "output": 2.5
+      },
+      "cache": {
+        "minTokens": 2048,
+        "ttlSec": 300,
+        "effortChangeResetsCache": true
+      },
+      "maxPrefixTokens": 900000,
+      "primaryPool": true
+    },
+    "groq/openai/gpt-oss-20b": {
+      "provider": "groq",
+      "id": "openai/gpt-oss-20b",
+      "tier": 1,
+      "role": "cheap-fast",
+      "allowedEfforts": ["low", "medium", "high"],
+      "defaultEffort": "medium",
+      "pricesPer1M": {
+        "input": 0.17,
+        "cacheRead": 0.09,
+        "cacheWrite": 0.0,
+        "output": 0.36
+      },
+      "cache": {
+        "minTokens": 1024,
+        "ttlSec": 7200,
+        "effortChangeResetsCache": false
+      },
+      "maxPrefixTokens": 4500,
+      "primaryPool": true
+    },
+    "nvidia/mistralai/mistral-large-4-1t-a52b": {
+      "provider": "nvidia",
+      "id": "mistralai/mistral-large-4-1t-a52b",
+      "tier": 2,
+      "role": "fallback-workhorse",
+      "allowedEfforts": ["medium", "high"],
+      "defaultEffort": "medium",
+      "pricesPer1M": {
+        "input": 0.0,
+        "cacheRead": 0.0,
+        "cacheWrite": 0.0,
+        "output": 0.0
+      },
+      "cache": {
+        "minTokens": 1024,
+        "ttlSec": 300,
+        "effortChangeResetsCache": false
+      },
+      "maxPrefixTokens": 200000,
+      "primaryPool": false
+    }
+  },
+  "budgets": {
+    "softCeilingUsd": 0.5,
+    "hardCeilingUsd": 1.5,
+    "targetLatencyMs": 5000,
+    "slowCallThresholdMs": 20000,
+    "providerErrorFallbackThreshold": 2,
+    "errorFallbackRespectsSensitiveFloor": true
+  },
+  "rulePrecedence": [
+    "P8_KILL_SWITCH",
+    "P0_NON_BYPASSABLE_FLOOR_INVARIANT",
+    "P3_SENSITIVE_PATH_FLOOR",
+    "P4_PREFIX_TPM_GUARDRAIL",
+    "P4b_THOUGHT_SIGNATURE_COMPATIBILITY",
+    "P5_STEP_UP_SIGNALS",
+    "P1_HARD_COST_CEILING",
+    "P2_PROVIDER_HEALTH_FALLBACK",
+    "P7_NO_SWITCH_WARM_CACHE_AND_COOLDOWN",
+    "P6_STEP_DOWN_HYSTERESIS"
+  ],
+  "floors": {
+    "sensitivePathPatterns": [
+      "payments/",
+      "auth/",
+      "billing/",
+      "crypto/",
+      "security/",
+      ".env",
+      "migrations/"
+    ],
+    "sensitiveMinTier": 3,
+    "sensitiveMinEffort": "medium",
+    "stickySensitiveLock": true
+  },
+  "hysteresis": {
+    "stepUpOnFailure": true,
+    "stepUpConsecutiveFailuresForFrontier": 2,
+    "editThrashRepeatCount": 2,
+    "editThrashLineWindow": 15,
+    "stalledTurnsThreshold": 3,
+    "cleanTurnsForStepDown": 3,
+    "minTurnsBetweenSwitches": 2,
+    "maxBreakEvenTurnsForWarmSwitch": 3,
+    "assumedOutputTokensPerTurn": 350
+  }
+}

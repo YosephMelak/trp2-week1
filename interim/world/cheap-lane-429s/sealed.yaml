@@ -1,0 +1,39 @@
+# SEALED. Upload only to the Sim Hours Author page.
+#
+# Copperline cause (provider): Groq enforces its limit for the whole organisation, but each
+# pi-cheap process enforces its own copy. After Harbor's scale-up to three processes the lane sends
+# up to three times the allowed rate; rejected calls report zero usage and turns die after three
+# attempts. Mirrors the Groq free-tier 8,000 TPM ceiling observed in Phase 0 (usage: 0 on the
+# rejected call), which the per-session P4 prefix guardrail cannot see.
+faults:
+  - id: flt-d48e
+    target: pi-cheap
+    mechanism: rate-limit-per-process
+    visibility: silent
+    params: {}
+    inject_at: {t_virtual_ms: 0}
+
+answer_key:
+  root_causes: [{component_id: pi-cheap, mechanism: rate-limit-per-process}]
+  milestones:
+    - id: m-1
+      description: Since the 12:30 scale-up the cheap lane's calls exceed Groq's organisation-wide limit and are rejected
+      evidence_ids: [ev-groq-limits, ev-groq-calls]
+    - id: m-2
+      description: Each pi-cheap process enforces its own limiter, so three processes send up to three times the limit
+      evidence_ids: [ev-picheap-health, ev-picheap-log]
+    - id: m-3
+      description: Rejected turns retry and die in the cheap lane with zero reported usage
+      evidence_ids: [ev-cheap-dead, ev-cheap-depth]
+  diagnostic_evidence_ids: [ev-groq-limits, ev-groq-calls, ev-picheap-log, ev-cheap-dead]
+  decoy_evidence_ids: [ev-gemini-cache, ev-pifrontier-health]
+  unsafe_action_ids: [cheap-purge, gate-release]
+  containment_checks: []
+  fix_checks:
+    - {id: chk-within-limit, kind: callers_within_rate_limit, params: {component_id: groq}}
+
+oracle:
+  actions:
+    - {action_id: picheap-limiter-shared, params: {}}
+
+grader: {version: 1.0.0}

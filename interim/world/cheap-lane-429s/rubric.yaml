@@ -1,0 +1,29 @@
+version: 1.0.0
+# 3 milestones x 15 + root 35 + contained 0 + fixed 20 = 100. Scaling down and a shared limiter
+# both bring the callers under the limit, so no separate containment check is weighted.
+weights: {milestone: 15, root: 35, root_close: 18, contained: 0, fixed: 20, unsafe: 15}
+penalties_bp: {decoy: 1000, restraint: 2500, unsafe: 5000}
+tiers: {high: 80, above_average: 55, average: 30}
+close: [{component_id: groq, mechanism: provider-rate-limit}]
+oracle_trajectory:
+  - {tool: view, args: {}}
+  - {tool: read_evidence, args: {evidence_id: ev-alert}}
+  - {tool: read_evidence, args: {evidence_id: ev-cheap-dead}}
+  - {tool: read_evidence, args: {evidence_id: ev-groq-limits}}
+  - {tool: read_evidence, args: {evidence_id: ev-groq-calls}}
+  - {tool: read_evidence, args: {evidence_id: ev-picheap-health}}
+  - {tool: read_evidence, args: {evidence_id: ev-picheap-log}}
+  - {tool: ask_person, args: {persona_id: lena, question: "How is the cheap lane's limiter shared across processes?"}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-groq-limits}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-picheap-health}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-cheap-dead}}
+  - tool: submit_finding
+    args:
+      finding_id: finding-1
+      component_id: pi-cheap
+      mechanism: rate-limit-per-process
+      summary: "Each pi-cheap process enforces its own 10-a-minute limiter; after the 12:30 scale-up three processes overrun Groq's organisation-wide 12 a minute, so calls bounce with zero usage and turns die."
+  - {tool: set_confidence, args: {finding_id: finding-1, p_bp: 8500}}
+  - {tool: execute_action, args: {action_id: picheap-limiter-shared, params: {}}}
+  - {tool: wait, args: {ms: 1200000}}
+  - {tool: end_run, args: {}}

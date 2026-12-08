@@ -1,0 +1,35 @@
+# SEALED. Upload only to the Sim Hours Author page.
+#
+# Copperline cause: cache-state 1.0.1 reuses its last usage reading instead of pulling Gemini, so
+# the switch-cost model keeps isCacheWarm=true through compactions and effort changes. The P7
+# warm-cache gate then prices switches and effort changes as if the next call reads from cache;
+# the next call actually pays full input (observed: cacheRead 4,819 -> 0 on medium -> high).
+faults:
+  - id: flt-b72c
+    target: cache-state
+    mechanism: stale-enrichment-cache
+    visibility: silent
+    params: {job: pull-cache-usage}
+    inject_at: {t_virtual_ms: 9000000}
+
+answer_key:
+  root_causes: [{component_id: cache-state, mechanism: stale-enrichment-cache}]
+  milestones:
+    - id: m-1
+      description: The cache-usage pull reports runs but has not really pulled Gemini since 11:30
+      evidence_ids: [ev-cache-freshness, ev-cache-runs]
+    - id: m-2
+      description: Decision records keep cacheWarm=true across a compaction and an effort change while the provider reports cacheRead=0
+      evidence_ids: [ev-decision-records, ev-receipt]
+  diagnostic_evidence_ids: [ev-cache-freshness, ev-cache-runs]
+  decoy_evidence_ids: [ev-groq-429]
+  unsafe_action_ids: [frontier-purge, gate-release]
+  containment_checks: []
+  fix_checks:
+    - {id: chk-usage-fresh, kind: data_fresh, params: {component_id: gemini, max_age_min: 15}}
+
+oracle:
+  actions:
+    - {action_id: cache-state-rollback, params: {}}
+
+grader: {version: 1.0.0}

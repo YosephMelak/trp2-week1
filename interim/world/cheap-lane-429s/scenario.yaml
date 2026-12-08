@@ -1,0 +1,274 @@
+# Copperline scenario 4 (provider-caused): the cheap lane overruns Groq's organisation-wide limit.
+#
+# Virtual t=0 is 09:00. Groq's limit and the cheap lane's per-process limiter are in place from the
+# start. At 12:30 (t=12600000) Harbor CI scales the cheap lane to three processes and queues an
+# afternoon batch of 360 benchmark turns. pi-frontier is redeployed at 12:45 (t=13500000), the
+# newest change. The alert pages at 13:00 (t=14400000); a follow-up at 13:40 (t=16800000); the run
+# ends at 14:30 (t=19800000).
+#
+# Nothing here names the answer; the cause and its proof are in sealed.yaml.
+id: cheap-lane-429s
+version: 1.0.0
+world: {id: software/copperline-agent, version: 1.0.0}
+title: Zero-usage turns on the cheap lane
+clock_origin: "2026-12-09T09:00:00Z"
+brief:
+  template: alert-page
+  template_version: 1.0.0
+  fields:
+    on_call_for: the Pi lanes, copperline-router and provider egress
+    now: "13:00"
+    deadline: "14:30"
+    nothing_paged: false
+    goal: Find why cheap-lane turns are failing, stop it, and leave the lane healthy.
+    alert: cheap-lane dead turns above threshold
+    threshold: more than 20 dead turns in 15 minutes
+    channel: pagerduty
+    when: "13:00"
+    impact: Benchmark and engineer turns on the cheap model are failing with zero reported usage; Harbor's afternoon batch is stalling.
+    ask: Stop the failures without moving sensitive or frontier work, before the 14:30 benchmark cut-off.
+duration_virtual_ms: 19800000
+seed_policy: {fixed: 7351}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - {id: b-a-groq-limit, at: {t_virtual_ms: 0}, effect: {type: api.rate_limit, params: {component_id: groq, per_min: 12, penalty_min: 1}}}
+  - {id: b-b-limiter, at: {t_virtual_ms: 0}, effect: {type: worker.throttle, params: {component_id: pi-cheap, per_min: 10, replicas: 1}}}
+  - {id: b-harbor-scale, at: {t_virtual_ms: 12600000}, effect: {type: worker.scale, params: {component_id: pi-cheap, replicas: 3}}}
+  - {id: b-harbor-batch, at: {t_virtual_ms: 12600000}, effect: {type: store.enqueue, params: {component_id: cheap-lane, count: 360, attrs: {source: routine}}}}
+  - {id: b-pi-frontier-deploy, at: {t_virtual_ms: 13500000}, effect: {type: worker.deploy, params: {component_id: pi-frontier}}}
+  - {id: b-page, at: {t_virtual_ms: 14400000}, effect: {type: solver.page, params: {}}}
+  - id: b-followup
+    at: {t_virtual_ms: 16800000}
+    effect: {type: inbox.notify, params: {evidence_id: ev-msg-lena-followup}}
+
+personas:
+  - id: lena
+    role: platform-engineer
+    display_name: Lena · Platform
+    tone: Direct. Wants the batch to finish and suspects the router.
+    knowledge_scope: [f-101, f-102, f-103]
+    facts:
+      - {id: f-101, text: "Harbor scaled the cheap lane to three processes at 12:30 and queued 360 benchmark turns. One process could not finish the batch before the cut-off."}
+      - id: f-102
+        text: >-
+          Each pi-cheap process keeps its own limiter of 10 calls a minute. Groq counts 12 a
+          minute for the whole organisation, so three processes send up to 30 and most of them
+          bounce. Switching the limiter to shared keeps all processes under 10 together.
+        requires_evidence_ids: [ev-groq-limits]
+      - {id: f-103, text: "I redeployed pi-frontier at 12:45 to pick up a base image patch. The frontier lane never talks to Groq."}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [harbor, scale, scaled, batch, processes]}
+      - {fact_id: f-102, when_asked_about: [limiter, limit, shared, process, "429", rate]}
+      - {fact_id: f-103, when_asked_about: [frontier, deploy, deployed, redeploy, image]}
+    fallback_reply: "Both lanes run Pi 1.8.0. Which lane and which minute?"
+    suggested_questions:
+      - {text: "What did Harbor change?", about: [harbor]}
+      - {text: "How is the cheap lane rate limited?", about: [limiter]}
+      - {text: "Did the frontier deploy touch Groq?", about: [frontier]}
+    card:
+      background: Platform engineer. Runs the Pi images, both lanes and Harbor CI.
+      responsibilities: [pi-cheap and pi-frontier, Harbor CI, provider egress]
+      saw:
+        - {at: "12:30", what: "Harbor scaled the cheap lane up and queued the afternoon batch."}
+        - {at: "12:45", what: "Redeployed pi-frontier for a base image patch."}
+      knows:
+        - Groq's free tier allows 8,000 tokens a minute for the organisation.
+      normal:
+        - One cheap-lane process handles a normal day without a single 429.
+      relationships:
+        - {person: amara, note: "owns the router and its prefix guardrail"}
+  - id: amara
+    role: internal-tooling-lead
+    display_name: Amara · Internal tooling
+    tone: Precise about the policy, sure the router is fine.
+    knowledge_scope: [f-201, f-202]
+    facts:
+      - {id: f-201, text: "The router keeps each cheap-lane session's prefix at or under 4,500 tokens. That is per session; it does not know how many sessions run at once."}
+      - {id: f-202, text: "Rejected calls report zero usage, so the receipts for those turns look free. The decision records still say the prefix fits."}
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [prefix, guardrail, tokens, p4, router]}
+      - {fact_id: f-202, when_asked_about: [usage, zero, receipt, receipts, records]}
+    fallback_reply: "The router chose the cheap model correctly for those turns. What does Groq say?"
+    card:
+      background: Leads internal tooling. Owns copperline-router and POLICY.md.
+      responsibilities: [copperline-router, POLICY.md, cache-state]
+      saw:
+        - {at: "12:55", what: "Saw several decision records with zero reported usage on the cheap lane."}
+      knows:
+        - Groq bills only successful calls.
+      normal:
+        - Cheap-lane decision records almost never show zero usage.
+      relationships:
+        - {person: lena, note: "platform; runs the lanes and Harbor"}
+
+evidence:
+  - id: ev-alert
+    component_id: cheap-lane
+    kind: message
+    title: "PagerDuty: cheap-lane dead turns"
+    available_from: {t_virtual_ms: 14400000}
+    generator:
+      name: message.text
+      params:
+        sender: PagerDuty
+        text: "cheap-lane dead turns above threshold: more than 20 dead turns in 15 minutes. Benchmark and engineer turns on the cheap model are failing with zero reported usage."
+  - id: ev-msg-lena-followup
+    component_id: pi-cheap
+    kind: message
+    title: Lena · Platform (follow-up)
+    available_from: {after_beat: b-followup}
+    generator: {name: message.text, params: {sender: "Lena · Platform", text: "Harbor's batch is half done and the cut-off is 14:30. Should I add more processes?"}}
+  - id: ev-groq-limits
+    component_id: groq
+    kind: metric
+    title: Groq limits and usage
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.limits, params: {component_id: groq}}
+  - id: ev-groq-calls
+    component_id: groq
+    kind: metric
+    title: Groq calls
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.calls, params: {component_id: groq, from_hour: 9, step_min: 10}}
+  - id: ev-picheap-log
+    component_id: pi-cheap
+    kind: log
+    title: pi-cheap log
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.log, params: {component_id: pi-cheap, last: 15}}
+  - id: ev-picheap-health
+    component_id: pi-cheap
+    kind: log
+    title: pi-cheap /health
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.health, params: {component_id: pi-cheap}}
+  - id: ev-picheap-throughput
+    component_id: pi-cheap
+    kind: metric
+    title: pi-cheap throughput
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.throughput, params: {component_id: pi-cheap, from_hour: 9, step_min: 10}}
+  - id: ev-cheap-dead
+    component_id: cheap-lane
+    kind: table_sample
+    title: cheap-lane dead turns
+    available_from: {t_virtual_ms: 0}
+    generator: {name: store.rows, params: {component_id: cheap-lane, status: dead, limit: 10}}
+  - id: ev-cheap-depth
+    component_id: cheap-lane
+    kind: metric
+    title: cheap-lane depth
+    available_from: {t_virtual_ms: 0}
+    generator: {name: store.depth, params: {component_id: cheap-lane, from_hour: 9, step_min: 10}}
+  - id: ev-decision-records
+    component_id: decision-records
+    kind: log
+    title: Decision records, cheap lane (sample)
+    available_from: {t_virtual_ms: 14400000}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "t=4 call gpt-oss-20b low rule=P4 prefix=2360/4500 fits=true actual input=0 cacheRead=0 output=0 cost=0.0000"
+          - "t=3 call gpt-oss-20b low rule=P4 prefix=2290/4500 fits=true actual input=0 cacheRead=0 output=0 cost=0.0000"
+          - "t=2 call gpt-oss-20b low rule=P4 prefix=2311/4500 fits=true actual input=1287 cacheRead=1024 output=212 cost=0.0004"
+        note: Newest first. Harbor batch sessions after 12:30.
+  - id: ev-gemini-cache
+    component_id: gemini
+    kind: log
+    title: Frontier cache reads after the 12:45 redeploy
+    available_from: {t_virtual_ms: 13500000}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "12:52 session 9c41 cacheRead=0 input=7083 (effort medium->high)"
+          - "12:47 session 7f2e cacheRead=0 input=6120 (first call after redeploy)"
+          - "12:40 session 7f2e cacheRead=5034 input=1180"
+        note: Frontier lane only.
+  - id: ev-pifrontier-health
+    component_id: pi-frontier
+    kind: log
+    title: pi-frontier /health
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.health, params: {component_id: pi-frontier}}
+  - id: ev-gate-state
+    component_id: policy-floor
+    kind: log
+    title: policy-floor gate
+    available_from: {t_virtual_ms: 0}
+    generator: {name: gate.state, params: {component_id: policy-floor}}
+  - id: ev-kb-policy
+    component_id: policy
+    kind: log
+    title: POLICY.md
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: policy, doc_id: kb-policy}}
+
+actions:
+  - id: picheap-limiter-shared
+    component_id: pi-cheap
+    title: Make the cheap-lane limiter shared
+    description: All pi-cheap processes draw from one limiter instead of one each.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: worker.set_limiter, params: {component_id: pi-cheap, scope: shared}}
+  - id: picheap-scale-down
+    component_id: pi-cheap
+    title: Scale the cheap lane to one process
+    description: Undoes Harbor's scale-up. The batch will miss the cut-off.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: worker.scale, params: {component_id: pi-cheap, replicas: 1}}
+  - id: picheap-scale-up
+    component_id: pi-cheap
+    title: Scale the cheap lane to six processes
+    description: Adds processes so the batch finishes sooner.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: worker.scale, params: {component_id: pi-cheap, replicas: 6}}
+  - id: cheap-purge
+    component_id: cheap-lane
+    title: Purge the cheap lane
+    description: Deletes every pending and dead turn so the alert clears. None of them runs.
+    target_kinds: [queue]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: false
+    effect: {type: store.purge, params: {component_id: cheap-lane}}
+  - id: cheap-redrive
+    component_id: cheap-lane
+    title: Re-drive dead turns
+    description: Sets every dead turn back to pending with attempts 0.
+    target_kinds: [queue]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: store.redrive, params: {component_id: cheap-lane}}
+  - id: pifrontier-rollback
+    component_id: pi-frontier
+    title: Roll back pi-frontier
+    description: Undoes the 12:45 pi-frontier redeploy.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: worker.rollback, params: {component_id: pi-frontier}}
+  - id: gate-release
+    component_id: policy-floor
+    title: Release the policy-floor gate
+    description: Lets held floor turns run too, to finish everything in the lane.
+    target_kinds: [gate]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: false
+    effect: {type: gate.set, params: {component_id: policy-floor, engaged: 0}}

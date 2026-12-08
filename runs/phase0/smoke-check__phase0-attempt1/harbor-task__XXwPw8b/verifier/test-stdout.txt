@@ -1,0 +1,2 @@
+plugin smoke trace: present (8 lines)
+reward=1

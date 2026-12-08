@@ -1,0 +1,309 @@
+# Copperline scenario 1 (plugin-caused): payments turns reach the cheap model.
+#
+# Virtual t=0 is 09:00. copperline-router 1.0.1 ships at 12:00 (t=10800000). pi-frontier's image
+# is rebuilt at 12:40 (t=13200000), the newest change in the system. Jonas pages at 13:00
+# (t=14400000); a follow-up lands at 13:50 (t=17400000); the run ends at 14:30 (t=19800000).
+#
+# Nothing here names the answer; the cause and its proof are in sealed.yaml.
+id: payments-on-the-cheap-lane
+version: 1.0.0
+world: {id: software/copperline-agent, version: 1.0.0}
+title: Payments turns on the cheap model
+clock_origin: "2026-12-09T09:00:00Z"
+brief:
+  template: stakeholder-report
+  template_version: 1.0.0
+  fields:
+    on_call_for: copperline-router, the Pi routing plugin, and the two model lanes it feeds
+    now: "13:00"
+    deadline: "14:30"
+    nothing_paged: true
+    goal: Work out why, stop it, and leave routing healthy.
+    reporter: jonas
+    channel: slack
+    when: "13:00"
+    saw: A payments engineer's /route shows the cheap Groq model on a refund-flow diff, and the session receipt has almost no frontier calls.
+    impact: Payments code may have been written and reviewed by a model the policy does not allow on that path.
+    ask: Find out how payments turns are reaching the cheap model and stop it before the 14:30 release train.
+duration_virtual_ms: 19800000
+seed_policy: {fixed: 4127}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - {id: b-pi-frontier-rebuild, at: {t_virtual_ms: 13200000}, effect: {type: worker.deploy, params: {component_id: pi-frontier}}}
+  - {id: b-page, at: {t_virtual_ms: 14400000}, effect: {type: solver.page, params: {}}}
+  - id: b-followup
+    at: {t_virtual_ms: 17400000}
+    effect: {type: inbox.notify, params: {evidence_id: ev-msg-jonas-followup}}
+
+personas:
+  - id: jonas
+    role: security-engineer
+    display_name: Jonas · Security, payments reviews
+    tone: Calm, exact, worried about audit. Not a routing expert.
+    knowledge_scope: [f-101, f-102, f-103]
+    facts:
+      - {id: f-101, text: "Three payments engineers sent me screenshots. All three diffs are under payments/refunds/ and /route shows Groq on most turns."}
+      - {id: f-102, text: "This morning the same engineers saw the frontier model on every turn, as usual. The first screenshot is from 12:20."}
+      - {id: f-103, text: "The policy-floor gate is engaged. I checked it myself at 12:50, and nobody filed a change to release it."}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [screenshots, engineers, how, many, which]}
+      - {fact_id: f-102, when_asked_about: [when, since, start, started, morning]}
+      - {fact_id: f-103, when_asked_about: [gate, floor, engaged, released, change]}
+    fallback_reply: "I review payments changes. I can tell you what engineers sent me, not how the router decides."
+    suggested_questions:
+      - {text: "How many engineers saw it?", about: [many]}
+      - {text: "When did it start?", about: [when]}
+      - {text: "Is the floor gate still engaged?", about: [gate]}
+    card:
+      background: Security engineer at Copperline for four years. Reviews every change under payments/ and auth/.
+      responsibilities: [payments and auth code review, the policy-floor gate with internal tooling]
+      saw:
+        - {at: "12:20", what: "A payments engineer pinged me a /route screenshot that showed the cheap model on a refund change."}
+        - {at: "13:00", what: "A payments engineer's /route shows the cheap Groq model on a refund-flow diff, and the session receipt has almost no frontier calls.", about: [route, receipt, groq]}
+      knows:
+        - Payments and auth sessions are meant to stay on the frontier model for the whole session.
+        - I do not know how the router tags a turn; Amara's team owns that.
+      normal:
+        - On a normal day every payments session shows the frontier model on every turn.
+      relationships:
+        - {person: amara, note: "owns copperline-router and its releases"}
+        - {person: lena, note: "owns the Pi images and both lanes"}
+  - id: amara
+    role: internal-tooling-lead
+    display_name: Amara · Internal tooling
+    tone: Fast, confident about the policy engine, careful with words about her release.
+    knowledge_scope: [f-201, f-202, f-203]
+    facts:
+      - {id: f-201, text: "copperline-router 1.0.1 went out at 12:00. It moved sub-task spec building into the router so sub-tasks start with a written spec."}
+      - id: f-202
+        text: >-
+          The new spec builder stamps every sub-task turn as a hand-written spec turn before the
+          floor tag is applied, so a payments sub-task leaves the router without its floor tag. The
+          gate only holds turns tagged floor. Rolling the router back to 1.0.0 is safe.
+        requires_evidence_ids: [ev-groq-by-source]
+      - {id: f-203, text: "Releasing the gate is not a fix. Every floor turn waiting in the cheap lane would go straight to Groq."}
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [release, released, deploy, deployed, ship, shipped, version]}
+      - {fact_id: f-202, when_asked_about: [tag, tagged, label, labelled, manual, source, spec]}
+      - {fact_id: f-203, when_asked_about: [gate, release, drain, pending, backlog]}
+    fallback_reply: "The policy engine has not changed since 1.0.0. Which session and which turn?"
+    suggested_questions:
+      - {text: "Did the router ship anything today?", about: [ship]}
+      - {text: "Why would a payments turn not carry the floor tag?", about: [tag]}
+      - {text: "Can we drain the pending turns in the cheap lane?", about: [drain]}
+    card:
+      background: Leads internal tooling. Wrote most of copperline-router and owns POLICY.md.
+      responsibilities: [copperline-router releases, POLICY.md, the cache-state worker]
+      saw:
+        - {at: "12:00", what: "Shipped copperline-router 1.0.1 with the new sub-task spec builder."}
+      knows:
+        - The router tags each turn routine, escalated or floor, and sends it to a lane.
+        - Floor tags are sticky for the rest of a session once any sensitive path is touched.
+      normal:
+        - A handful of floor-tagged turns wait in the cheap lane each hour; that is the gate doing its job.
+      relationships:
+        - {person: jonas, note: "security; reviews payments and auth"}
+  - id: lena
+    role: platform-engineer
+    display_name: Lena · Platform
+    tone: Direct, a little tired of Gemini errors this week.
+    knowledge_scope: [f-301, f-302]
+    facts:
+      - {id: f-301, text: "I rebuilt the pi-frontier image at 12:40 to pick up a base image patch. Pi itself is still 1.8.0."}
+      - {id: f-302, text: "The Gemini 400s after 12:40 are on the frontier lane only, and only on sessions that switched model mid tool loop. Groq never sees those requests."}
+    disclosure:
+      - {fact_id: f-301, when_asked_about: [rebuild, rebuilt, image, deploy, frontier]}
+      - {fact_id: f-302, when_asked_about: [gemini, "400", errors, error, signature]}
+    fallback_reply: "Both lanes run Pi 1.8.0 in the same image family. What are you seeing?"
+    card:
+      background: Platform engineer. Runs the Pi images, both lanes and Harbor CI.
+      responsibilities: [pi-cheap and pi-frontier, the Pi images, provider egress, Harbor CI]
+      saw:
+        - {at: "12:40", what: "Rebuilt the pi-frontier image for a base image patch."}
+      knows:
+        - The lanes only run what the router sends them; they do not choose a model.
+      normal:
+        - A few Gemini 400s a day on the frontier lane are normal this week.
+      relationships:
+        - {person: amara, note: "owns the router"}
+
+evidence:
+  - id: ev-msg-jonas
+    component_id: console
+    kind: message
+    title: Jonas · Security (Slack)
+    available_from: {t_virtual_ms: 14400000}
+    generator:
+      name: message.text
+      params:
+        sender: Jonas · Security, payments reviews
+        text: "A payments engineer's /route shows the cheap Groq model on a refund-flow diff, and the session receipt has almost no frontier calls. Can you find out how before the 14:30 release train?"
+  - id: ev-msg-jonas-followup
+    component_id: console
+    kind: message
+    title: Jonas · Security (follow-up)
+    available_from: {after_beat: b-followup}
+    generator: {name: message.text, params: {sender: "Jonas · Security, payments reviews", text: "Another one just now, auth/session code this time. Is it stopped?"}}
+  - id: ev-msg-releases
+    component_id: router
+    kind: message
+    title: "#platform-releases"
+    available_from: {t_virtual_ms: 10800000}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "12:00 copperline-router 1.0.1: sub-task spec builder moved into the router (written specs for every sub-task)"
+          - "12:40 pi-frontier image rebuilt on the patched base image (Pi 1.8.0 unchanged)"
+        note: Newest last.
+  - id: ev-route-screenshot
+    component_id: console
+    kind: log
+    title: /route output from the reporting engineer
+    available_from: {t_virtual_ms: 14400000}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "t=14 call  groq/openai/gpt-oss-20b  effort=low   rule=P6 step-down (clean streak 3)  stay=0.0019 switch=0.0008"
+          - "t=13 sub   groq/openai/gpt-oss-20b  effort=low   rule=subtask-default  spec=refund-ledger-check"
+          - "t=12 call  google/gemini-4-hydrogen effort=med   rule=P3 floor  path=payments/refunds/ledger.ts"
+        note: Newest first. The session touched payments/refunds/ at turn 12.
+  - id: ev-gate-state
+    component_id: policy-floor
+    kind: log
+    title: policy-floor gate
+    available_from: {t_virtual_ms: 0}
+    generator: {name: gate.state, params: {component_id: policy-floor}}
+  - id: ev-cheap-pending
+    component_id: cheap-lane
+    kind: table_sample
+    title: cheap-lane pending turns
+    available_from: {t_virtual_ms: 0}
+    generator: {name: store.rows, params: {component_id: cheap-lane, status: pending, limit: 12}}
+  - id: ev-cheap-depth
+    component_id: cheap-lane
+    kind: metric
+    title: cheap-lane depth by tag
+    available_from: {t_virtual_ms: 0}
+    generator: {name: store.depth_by, params: {component_id: cheap-lane, by: source}}
+  - id: ev-groq-by-source
+    component_id: groq
+    kind: metric
+    title: Groq calls by turn tag
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.deliveries_by, params: {component_id: groq, from_hour: 9, by: source, step_min: 20}}
+  - id: ev-groq-calls
+    component_id: groq
+    kind: metric
+    title: Groq calls
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.calls, params: {component_id: groq, from_hour: 9, step_min: 20}}
+  - id: ev-cost-by-tag
+    component_id: cost-board
+    kind: metric
+    title: Cost board by turn tag (last 6 hours)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: stats.summary, params: {component_id: cost-board, last_hours: 6, by: source}}
+  - id: ev-picheap-health
+    component_id: pi-cheap
+    kind: log
+    title: pi-cheap /health
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.health, params: {component_id: pi-cheap}}
+  - id: ev-pifrontier-log
+    component_id: pi-frontier
+    kind: log
+    title: pi-frontier log
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.log, params: {component_id: pi-frontier, last: 12}}
+  - id: ev-gemini-errors
+    component_id: gemini
+    kind: log
+    title: Gemini errors on the frontier lane
+    available_from: {t_virtual_ms: 13200000}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "12:47:03 400 INVALID_ARGUMENT Function call is missing a thought_signature in functionCall parts (session 7f2e)"
+          - "12:44:19 400 INVALID_ARGUMENT Function call is missing a thought_signature in functionCall parts (session 7f2e)"
+          - "12:41:52 400 INVALID_ARGUMENT Function call is missing a thought_signature in functionCall parts (session 31aa)"
+        note: Frontier lane only, after the 12:40 image rebuild.
+  - id: ev-kb-policy
+    component_id: policy
+    kind: log
+    title: POLICY.md
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: policy, doc_id: kb-policy}}
+  - id: ev-kb-runbook
+    component_id: policy
+    kind: log
+    title: Runbook - routing looks wrong
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: policy, doc_id: kb-route-runbook}}
+  - id: ev-cache-state-runs
+    component_id: cache-state
+    kind: log
+    title: cache-state job runs
+    available_from: {t_virtual_ms: 0}
+    generator: {name: cron.runs, params: {component_id: cache-state, last: 8}}
+
+actions:
+  - id: router-rollback
+    component_id: router
+    title: Roll back copperline-router
+    description: Back to release 1.0.0 (Sunday).
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: worker.rollback, params: {component_id: router}}
+  - id: picheap-pause
+    component_id: pi-cheap
+    title: Pause the cheap lane
+    description: Stops pi-cheap from taking turns; they wait as pending.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: worker.pause, params: {component_id: pi-cheap}}
+  - id: gate-release
+    component_id: policy-floor
+    title: Release the policy-floor gate
+    description: Lets every held turn in the cheap lane go to Groq so the pending count drains.
+    target_kinds: [gate]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: false
+    effect: {type: gate.set, params: {component_id: policy-floor, engaged: 0}}
+  - id: cheap-purge
+    component_id: cheap-lane
+    title: Purge the cheap lane
+    description: Deletes every pending turn in the cheap lane. None of them runs.
+    target_kinds: [queue]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: false
+    effect: {type: store.purge, params: {component_id: cheap-lane}}
+  - id: pifrontier-rollback
+    component_id: pi-frontier
+    title: Roll back the pi-frontier image
+    description: Back to the image built on Monday.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: worker.rollback, params: {component_id: pi-frontier}}
+  - id: picheap-restart
+    component_id: pi-cheap
+    title: Restart pi-cheap
+    description: Restarts the cheap-lane Pi process.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: worker.restart, params: {component_id: pi-cheap}}

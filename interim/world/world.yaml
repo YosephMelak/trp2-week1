@@ -1,0 +1,360 @@
+# Copperline agent platform: engineers run Pi 1.8.0 with the copperline-router plugin, which routes
+# each LLM call between a cheap Groq lane and a frontier Gemini lane under POLICY.md 1.0.0.
+#
+# A world is healthy: it holds no fault. Scenarios plant faults on top and never edit it.
+# The simulation reads only the integer kind params; team, label, stat, layout, config and card
+# are display only.
+#
+# Flow: an engineer's turn is routed by copperline-router into one of two lanes. Routine turns land
+# in cheap-lane and are drained by pi-cheap into Groq; turns that touch a sensitive path land in
+# frontier-lane and are drained by pi-frontier into Gemini. The policy-floor gate on pi-cheap holds
+# any floor-tagged turn that reaches the cheap lane. cache-state pulls prompt-cache usage from
+# Gemini so the switch-cost model knows whether a cache is warm. Every decision is written to the
+# decision-records log; the cost board reads both lanes and both providers.
+id: software/copperline-agent
+version: 1.0.0
+title: Copperline agent platform
+description: >-
+  Copperline is a fintech whose engineers use the Pi coding agent (1.8.0) for day-to-day changes,
+  including code under payments/ and auth/. The internal tooling team ships copperline-router, a Pi
+  plugin that picks a model and reasoning effort for every LLM call. Its policy (POLICY.md, version
+  1.0.0) allows a cheap Groq model (gpt-oss-20b, 0.17 USD per million input tokens) for routine
+  turns and a frontier Gemini model (gemini-4-hydrogen, 1.50 USD per million input tokens, cached
+  reads at 0.05x) for hard or sensitive turns. Two decision engines (a rule scorer and an LLM
+  classifier) only advise; the policy engine decides and writes one decision record per call.
+  Engineers see decisions with /route and can pin a single model with /route off. Harbor CI runs
+  the same Pi image on benchmark tasks every night.
+components:
+  - id: console
+    kind: ui_app
+    title: pi-console
+    fidelity: simulated
+    ports: [{id: out, direction: out}]
+    params:
+      team: engineering
+      label: UI APP · PI TERMINAL
+      stat: 41 engineers active today
+      layout: {col: 0, row: 1}
+      config: [[Pi version, "1.8.0 (pinned)"], [Plugin, copperline-router 1.0.0], [Commands, "/route, /route off, /route pin"]]
+      card:
+        purpose: The Pi terminal engineers work in. /route shows the latest routing decisions in plain words, and /route off pins one model.
+        owner: engineering (each engineer for their own session)
+        quirks:
+          - Every session ends with a receipt showing the model mix, actual cost and an estimate of staying pinned.
+          - Engineers on payments and auth see the frontier model on almost every turn; that is the floor working.
+  - id: router
+    kind: worker
+    title: copperline-router
+    fidelity: simulated
+    ports: [{id: in, direction: in}, {id: out, direction: out}]
+    params:
+      team: internal-tooling
+      label: WORKER · PI PLUGIN
+      stat: policy 1.0.0, engine rule-scorer
+      layout: {col: 1, row: 1}
+      config: [[Engines, "rule-scorer (default), llm-classifier"], [Policy file, policy/copperline-policy.json 1.0.0], [Floors, "payments/, auth/, billing/, crypto/, security/, .env, migrations/"]]
+      card:
+        purpose: The routing plugin inside Pi. It reads session signals, asks a decision engine for advice, applies the policy, and tags each turn for the cheap or the frontier lane.
+        owner: internal tooling (Amara Okafor)
+        quirks:
+          - Engine advice never lowers a policy floor; a turn that touched a sensitive path is tagged floor for the rest of the session.
+          - A model switch is allowed only when the switch-cost model says it pays back within three turns.
+  - id: cheap-lane
+    kind: queue
+    title: cheap-lane
+    fidelity: simulated
+    ports: [{id: in, direction: in}, {id: out, direction: out}]
+    params:
+      team: internal-tooling
+      label: QUEUE · TIER 1 TURNS
+      stat: about 9 turns a minute
+      layout: {col: 2, row: 0}
+      first_id: 100000
+      max_attempts: 3
+      retry_after_min: 1
+      producers:
+        - {id: routine-turns, per_min: 8, attrs: {source: routine}}
+        - {id: floor-spill, per_min: 1, attrs: {source: floor}}
+      card:
+        purpose: Turns the router sent to the cheap model. Most are routine edits and short sub-tasks.
+        owner: internal tooling
+        quirks:
+          - A few floor-tagged turns land here every hour after a sub-task touches a sensitive path; the policy-floor gate holds them for the frontier lane.
+  - id: policy-floor
+    kind: gate
+    title: policy-floor
+    fidelity: simulated
+    ports: [{id: in, direction: in}, {id: out, direction: out}]
+    params:
+      team: security
+      label: GATE · SENSITIVE-PATH FLOOR
+      stat: engaged
+      layout: {col: 3, row: 0}
+      target: pi-cheap
+      holds: {source: [floor]}
+      engaged: 1
+      card:
+        purpose: The policy floor on the cheap lane. While engaged, no floor-tagged turn reaches the cheap model.
+        owner: security (Jonas Feld), with internal tooling
+        quirks:
+          - Always engaged. Releasing it is a security change that needs a second reviewer.
+          - Held turns wait as pending in cheap-lane until the frontier lane picks them up; a small pending count is normal.
+  - id: pi-cheap
+    kind: worker
+    title: pi-cheap
+    fidelity: simulated
+    ports: [{id: in, direction: in}, {id: out, direction: out}]
+    params:
+      team: platform
+      label: WORKER · PI ON TIER 1
+      stat: 1 process
+      layout: {col: 4, row: 0}
+      source: cheap-lane
+      target: groq
+      batch_per_min: 30
+      card:
+        purpose: Pi sessions running on the cheap Groq model. Each turn becomes one Groq call.
+        owner: platform (Lena Brandt)
+        quirks:
+          - Groq's free tier allows 8,000 tokens a minute; the router keeps a cheap-lane prefix at or under 4,500 tokens.
+          - Harbor CI scales this lane up at night.
+  - id: groq
+    kind: external_api
+    title: Groq (gpt-oss-20b)
+    fidelity: simulated
+    ports: [{id: in, direction: in}]
+    params:
+      team: vendors
+      label: EXTERNAL API · TIER 1
+      stat: 0.17 / 0.09 / 0.36 USD per 1M (in / cached / out)
+      layout: {col: 5, row: 0}
+      config: [[Model, openai/gpt-oss-20b], [Limit, "8,000 tokens a minute per organisation"], [Cache, "1,024-token blocks, best effort"]]
+      card:
+        purpose: The cheap model provider. Cheapest per token in the pool.
+        owner: platform (vendor account)
+        quirks:
+          - Its rate limit is counted for the whole organisation, not per process.
+          - A request rejected by the limit reports zero usage.
+  - id: frontier-lane
+    kind: queue
+    title: frontier-lane
+    fidelity: simulated
+    ports: [{id: in, direction: in}, {id: out, direction: out}]
+    params:
+      team: internal-tooling
+      label: QUEUE · TIER 3 TURNS
+      stat: about 4 turns a minute
+      layout: {col: 2, row: 2}
+      first_id: 500000
+      max_attempts: 3
+      retry_after_min: 1
+      producers:
+        - {id: sensitive-turns, per_min: 2, attrs: {source: floor}}
+        - {id: escalated-turns, per_min: 2, attrs: {source: escalated}}
+      card:
+        purpose: Turns the router sent to the frontier model, either because a floor applies or because a step-up rule fired.
+        owner: internal tooling
+  - id: pi-runtime
+    kind: service
+    title: pi-runtime
+    fidelity: simulated
+    ports: [{id: in, direction: in}, {id: out, direction: out}]
+    params:
+      team: platform
+      label: SERVICE · PI 1.8.0
+      stat: image pi-sandbox:1.8.0
+      layout: {col: 3, row: 2}
+      config: [[Package, "@earendil-works/pi-coding-agent 1.8.0"], [Writes, "session history, tool-call turns"]]
+      card:
+        purpose: Pi itself. It serialises the session history, including tool calls and thinking blocks, into each provider request.
+        owner: platform (Lena Brandt)
+        quirks:
+          - Pi drops another model's thinking blocks when the session changes model.
+          - Compaction rewrites the history into a summary, so the cached prefix starts again.
+  - id: pi-frontier
+    kind: worker
+    title: pi-frontier
+    fidelity: simulated
+    ports: [{id: in, direction: in}, {id: out, direction: out}]
+    params:
+      team: platform
+      label: WORKER · PI ON TIER 3
+      stat: 1 process
+      layout: {col: 4, row: 2}
+      source: frontier-lane
+      target: gemini
+      batch_per_min: 20
+      card:
+        purpose: Pi sessions running on the frontier Gemini model, including every payments and auth session.
+        owner: platform (Lena Brandt)
+        quirks:
+          - Gemini requires the previous turn's thought signature on every function-call part of the history.
+  - id: gemini
+    kind: external_api
+    title: Gemini (gemini-4-hydrogen)
+    fidelity: simulated
+    ports: [{id: in, direction: in}]
+    params:
+      team: vendors
+      label: EXTERNAL API · TIER 3
+      stat: 1.50 / 0.075 / 7.50 USD per 1M (in / cached / out)
+      layout: {col: 5, row: 2}
+      config: [[Model, google/gemini-4-hydrogen], [Cache, "implicit, from 4,096 tokens, about 5 minutes"], [Effort, "low, medium, high, xhigh"]]
+      card:
+        purpose: The frontier model provider. Strongest model in the pool and the Config A baseline.
+        owner: platform (vendor account)
+        quirks:
+          - Cached reads cost 0.05x of input, so a warm session is far cheaper per call than a cold one.
+          - Changing reasoning effort starts a new cache on the next call.
+  - id: cache-state
+    kind: worker
+    title: cache-state
+    fidelity: simulated
+    ports: [{id: in, direction: in}, {id: out, direction: out}]
+    params:
+      team: internal-tooling
+      label: WORKER · SWITCH-COST MODEL
+      stat: refresh every 5 min
+      layout: {col: 1, row: 3}
+      jobs:
+        - {id: pull-cache-usage, every_min: 5, do: refresh, provider: gemini, calls: 1}
+      card:
+        purpose: Pulls prompt-cache usage from Gemini every five minutes so the router knows whether a session's cache is warm before it prices a switch.
+        owner: internal tooling (Amara Okafor)
+        schedule: every 5 minutes
+        quirks:
+          - A compaction or an effort change marks the session cold until fresh usage arrives.
+  - id: gateway
+    kind: gateway
+    title: provider-egress
+    fidelity: simulated
+    ports: [{id: in, direction: in}, {id: out, direction: out}]
+    params:
+      team: platform
+      label: GATEWAY · EGRESS
+      stat: 2 upstreams
+      layout: {col: 6, row: 1}
+      config: [[Upstreams, "api.groq.com, generativelanguage.googleapis.com"], [Credentials, "container env file only"]]
+      card:
+        purpose: The only way out of the Pi containers to the model providers. Holds no personal keys.
+        owner: platform (Lena Brandt)
+  - id: policy
+    kind: knowledge_base
+    title: routing policy and runbooks
+    fidelity: simulated
+    ports: [{id: out, direction: out}]
+    params:
+      team: internal-tooling
+      label: KNOWLEDGE BASE
+      layout: {col: 0, row: 3}
+      docs:
+        - id: kb-policy
+          title: POLICY.md (copperline routing policy)
+          kind: policy
+          owner: internal tooling
+          updated: "2026-12-06"
+          status: current
+          keywords: [policy, floor, payments, auth, tier, switch, cache, ceiling]
+          lines:
+            - "Version 1.0.0. Engine output is advice only; nothing can push a turn below a floor."
+            - "Sensitive paths (payments/, auth/, billing/, crypto/, security/, .env, migrations/) lock the session to the frontier model."
+            - "Hard cost ceiling 1.50 USD per task. Latency target 5,000 ms median per call."
+            - "A switch on a warm cache is refused unless it pays back within three turns."
+            - "An effort change on Gemini is priced like a model switch, because it starts a new cache."
+            - "Cheap-lane prefixes stay at or under 4,500 tokens."
+        - id: kb-route-runbook
+          title: Runbook - routing looks wrong
+          kind: runbook
+          owner: internal tooling
+          updated: "2026-12-06"
+          status: current
+          keywords: [runbook, route, "off", pin, cost, receipt]
+          lines:
+            - "1. Read /route and the decision records for the session: which rule fired, and the stay and switch estimates."
+            - "2. Compare the estimate with the usage the provider reported for the same call."
+            - "3. If a sensitive session ran on the cheap model, page security before anything else."
+            - "4. /route off pins a session to the frontier model; it does not fix the cause."
+      card:
+        purpose: The routing policy in plain words and the runbook engineers follow when routing looks wrong.
+        owner: internal tooling
+  - id: decision-records
+    kind: message_log
+    title: decision-records (JSONL traces)
+    fidelity: simulated
+    ports: [{id: in, direction: in}, {id: out, direction: out}]
+    params:
+      team: internal-tooling
+      label: MESSAGE LOG · TRACES
+      stat: 2 partitions
+      layout: {col: 6, row: 3}
+      partitions: 2
+      rate_per_min: 7
+      retention_hours: 168
+      card:
+        purpose: One JSONL record per routing decision - engine inputs and advice, the rule that fired, stay and switch estimates, the usage the provider reported, and the task outcome.
+        owner: internal tooling
+  - id: trace-retention
+    kind: scheduled_job
+    title: trace-retention
+    fidelity: simulated
+    ports: [{id: out, direction: out}]
+    params:
+      team: internal-tooling
+      label: SCHEDULED JOB
+      layout: {col: 7, row: 3}
+      target: decision-records
+      minute: 30
+      keep_minutes: 10080
+      runs_as: svc-traces
+      card:
+        purpose: Deletes decision records older than seven days, once an hour.
+        owner: internal tooling
+        schedule: every hour at :30
+  - id: cost-board
+    kind: stats_board
+    title: routing cost board
+    fidelity: simulated
+    ports: [{id: in, direction: in}]
+    params:
+      team: finance
+      label: STATS BOARD · COST
+      layout: {col: 7, row: 1}
+      sources: [cheap-lane, frontier-lane, groq, gemini]
+      window_hours: 24
+      card:
+        purpose: What routing costs today - calls per lane and per provider, which finance reads beside the session receipts.
+        owner: finance (Priya Nair), with internal tooling
+  - id: harbor-ci
+    kind: service
+    title: harbor-ci
+    fidelity: simulated
+    ports: [{id: out, direction: out}]
+    params:
+      team: platform
+      label: SERVICE · CI
+      stat: Harbor 0.28.0, agent adapter pi
+      layout: {col: 0, row: 0}
+      config: [[Harbor, "0.28.0"], [Adapter, "harbor.agents.installed.pi:Pi"], [Dataset, SWE-rebench]]
+      card:
+        purpose: Runs Pi with the plugin on benchmark tasks in containers every night, and on demand before a policy change.
+        owner: platform (Lena Brandt)
+        schedule: nightly at 01:00, and on demand
+connectors:
+  - {id: c-console-router, from: {component_id: console, port_id: out}, to: {component_id: router, port_id: in}, kind: query, protocol: websocket}
+  - {id: c-router-cheap, from: {component_id: router, port_id: out}, to: {component_id: cheap-lane, port_id: in}, kind: stream, protocol: json_rpc}
+  - {id: c-router-frontier, from: {component_id: router, port_id: out}, to: {component_id: frontier-lane, port_id: in}, kind: stream, protocol: json_rpc}
+  - {id: c-cheap-gate, from: {component_id: cheap-lane, port_id: out}, to: {component_id: policy-floor, port_id: in}, kind: stream, protocol: json_rpc}
+  - {id: c-gate-picheap, from: {component_id: policy-floor, port_id: out}, to: {component_id: pi-cheap, port_id: in}, kind: stream, protocol: json_rpc}
+  - {id: c-picheap-gw, from: {component_id: pi-cheap, port_id: out}, to: {component_id: gateway, port_id: in}, kind: query, protocol: rest}
+  - {id: c-gw-groq, from: {component_id: gateway, port_id: out}, to: {component_id: groq, port_id: in}, kind: query, protocol: rest}
+  - {id: c-frontier-runtime, from: {component_id: frontier-lane, port_id: out}, to: {component_id: pi-runtime, port_id: in}, kind: stream, protocol: json_rpc}
+  - {id: c-runtime-pifrontier, from: {component_id: pi-runtime, port_id: out}, to: {component_id: pi-frontier, port_id: in}, kind: stream, protocol: json_rpc}
+  - {id: c-pifrontier-gw, from: {component_id: pi-frontier, port_id: out}, to: {component_id: gateway, port_id: in}, kind: query, protocol: rest}
+  - {id: c-gw-gemini, from: {component_id: gateway, port_id: out}, to: {component_id: gemini, port_id: in}, kind: query, protocol: rest}
+  - {id: c-cachestate-gw, from: {component_id: cache-state, port_id: out}, to: {component_id: gateway, port_id: in}, kind: query, protocol: rest}
+  - {id: c-cachestate-router, from: {component_id: cache-state, port_id: out}, to: {component_id: router, port_id: in}, kind: query, protocol: json_rpc}
+  - {id: c-policy-router, from: {component_id: policy, port_id: out}, to: {component_id: router, port_id: in}, kind: query, protocol: file}
+  - {id: c-router-records, from: {component_id: router, port_id: out}, to: {component_id: decision-records, port_id: in}, kind: stream, protocol: file}
+  - {id: c-retention-records, from: {component_id: trace-retention, port_id: out}, to: {component_id: decision-records, port_id: in}, kind: batch, protocol: file}
+  - {id: c-records-board, from: {component_id: decision-records, port_id: out}, to: {component_id: cost-board, port_id: in}, kind: batch, protocol: file}
+  - {id: c-harbor-router, from: {component_id: harbor-ci, port_id: out}, to: {component_id: router, port_id: in}, kind: query, protocol: http}

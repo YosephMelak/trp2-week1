@@ -1,0 +1,8 @@
+{"ts":"2026-12-08T08:45:48.063Z","task":"harbor-task__4SWFYov","event":"module_loaded","pid":1041,"cwd":"/app","piVersion":null}
+{"ts":"2026-12-08T08:45:48.064Z","task":"harbor-task__4SWFYov","event":"extension_initialized"}
+{"ts":"2026-12-08T08:45:48.109Z","task":"harbor-task__4SWFYov","event":"session_start","reason":"startup","cwd":"/app","model":"groq/openai/gpt-oss-20b"}
+{"ts":"2026-12-08T08:45:48.155Z","task":"harbor-task__4SWFYov","event":"before_provider_request","model":"groq/openai/gpt-oss-20b","payloadModel":"openai/gpt-oss-20b","thinkingLevel":"medium"}
+{"ts":"2026-12-08T08:45:48.642Z","task":"harbor-task__4SWFYov","event":"assistant_message_end","model":"groq/openai/gpt-oss-20b","stopReason":"toolUse","usage":{"input":895,"output":56,"cacheRead":256,"cacheWrite":0,"reasoning":25,"totalTokens":1207,"cost":{"input":0.00015215,"output":0.00002016,"cacheRead":0.00002304,"cacheWrite":0,"total":0.00019535,"totalFromProvider":false}}}
+{"ts":"2026-12-08T08:45:48.652Z","task":"harbor-task__4SWFYov","event":"before_provider_request","model":"groq/openai/gpt-oss-20b","payloadModel":"openai/gpt-oss-20b","thinkingLevel":"medium"}
+{"ts":"2026-12-08T08:45:49.269Z","task":"harbor-task__4SWFYov","event":"assistant_message_end","model":"groq/openai/gpt-oss-20b","stopReason":"stop","usage":{"input":1222,"output":5,"cacheRead":0,"cacheWrite":0,"reasoning":0,"totalTokens":1227,"cost":{"input":0.00020774,"output":0.0000018,"cacheRead":0,"cacheWrite":0,"total":0.00020954,"totalFromProvider":false}}}
+{"ts":"2026-12-08T08:45:49.271Z","task":"harbor-task__4SWFYov","event":"agent_settled"}

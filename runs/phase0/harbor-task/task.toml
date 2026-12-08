@@ -1,0 +1,19 @@
+schema_version = "1.4"
+
+[metadata]
+author_name = "Copperline"
+difficulty = "easy"
+category = "software_engineering"
+tags = ["phase0", "smoke"]
+expert_time_estimate_min = 1.0
+junior_time_estimate_min = 1.0
+
+[verifier]
+timeout_sec = 300.0
+environment_mode = "shared"
+
+[agent]
+timeout_sec = 600.0
+
+[environment]
+build_timeout_sec = 900.0

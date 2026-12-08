@@ -1,0 +1,310 @@
+# Copperline scenario 3 (Pi-caused): frontier calls rejected after the history format changes.
+#
+# Virtual t=0 is 09:00. Platform turns on per-model thought signatures in pi-runtime at 11:40
+# (t=9600000). The router's default engine is switched at 12:10 (static change log) and pi-cheap is
+# redeployed at 12:20 (t=12000000), the newest change. Tomas files a ticket at 13:00 (t=14400000);
+# a follow-up at 13:40 (t=16800000); the run ends at 14:30 (t=19800000).
+#
+# Nothing here names the answer; the cause and its proof are in sealed.yaml.
+id: missing-thought-signature
+version: 1.0.0
+world: {id: software/copperline-agent, version: 1.0.0}
+title: Stuck in the tool loop
+clock_origin: "2026-12-09T09:00:00Z"
+brief:
+  template: support-ticket
+  template_version: 1.0.0
+  fields:
+    on_call_for: the Pi lanes and copperline-router
+    now: "13:00"
+    deadline: "14:30"
+    nothing_paged: true
+    goal: Find why frontier sessions stall, stop it, and leave both lanes healthy.
+    reporter: tomas
+    channel: jira
+    ticket: PLAT-2291
+    when: "13:00"
+    saw: My auth session keeps failing on the same tool step. Pi retries and fails again, and /route says it stayed on the frontier model.
+    impact: Auth and payments engineers cannot finish multi-step changes; three sessions have been stuck for over an hour.
+    ask: Make frontier sessions finish their tool loops again before the 14:30 release train.
+duration_virtual_ms: 19800000
+seed_policy: {fixed: 6029}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - id: b-a-history-format
+    at: {t_virtual_ms: 0}
+    effect:
+      type: worker.schema
+      params:
+        component_id: pi-frontier
+        writer_id: pi-runtime
+        subject: pi.session-history
+        field: thoughtSignature
+        renamed_to: thought_signature
+        value: signed
+        default: missing
+        every: 3
+        version: 2
+  - {id: b-history-release, at: {t_virtual_ms: 9600000}, effect: {type: service.schema_release, params: {component_id: pi-runtime}}}
+  - {id: b-picheap-deploy, at: {t_virtual_ms: 12000000}, effect: {type: worker.deploy, params: {component_id: pi-cheap}}}
+  - {id: b-page, at: {t_virtual_ms: 14400000}, effect: {type: solver.page, params: {}}}
+  - id: b-followup
+    at: {t_virtual_ms: 16800000}
+    effect: {type: inbox.notify, params: {evidence_id: ev-msg-tomas-followup}}
+
+personas:
+  - id: tomas
+    role: auth-engineer
+    display_name: Tomas · Auth team
+    tone: Frustrated, specific about what he saw, not interested in routing theory.
+    knowledge_scope: [f-101, f-102, f-103]
+    facts:
+      - {id: f-101, text: "It fails on the step after a tool call, every time. Pi shows a 400 from Gemini, retries, gets the same 400."}
+      - {id: f-102, text: "Sessions that never call a tool are fine. It started just before lunch."}
+      - {id: f-103, text: "I tried /route off to pin the frontier model. It still fails the same way."}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [fails, failing, error, errors, "400", step, retry]}
+      - {fact_id: f-102, when_asked_about: [when, since, start, started, tool, fine]}
+      - {fact_id: f-103, when_asked_about: [route, pin, pinned, "off"]}
+    fallback_reply: "I just need my session to finish. It fails right after a tool call."
+    suggested_questions:
+      - {text: "What exactly fails?", about: [fails]}
+      - {text: "When did it start?", about: [when]}
+      - {text: "Does /route off help?", about: [route]}
+    card:
+      background: Engineer on the auth team. Uses Pi for most changes under auth/.
+      responsibilities: [auth service changes, session and token code]
+      saw:
+        - {at: "11:50", what: "My first auth session of the afternoon stalled on a tool step."}
+        - {at: "13:00", what: "My auth session keeps failing on the same tool step. Pi retries and fails again, and /route says it stayed on the frontier model.", about: [session, tool, route]}
+      knows:
+        - Auth sessions always run on the frontier model.
+      normal:
+        - A tool loop of twenty or thirty steps usually finishes without a single provider error.
+      relationships:
+        - {person: lena, note: "platform; runs the Pi images"}
+        - {person: amara, note: "owns the router"}
+  - id: lena
+    role: platform-engineer
+    display_name: Lena · Platform
+    tone: Direct. Knows Pi internals well; careful about what she changed.
+    knowledge_scope: [f-201, f-202, f-203]
+    facts:
+      - {id: f-201, text: "At 11:40 I turned on per-model thought signatures in pi-runtime, so Pi keeps each model's signature with its own turn."}
+      - id: f-202
+        text: >-
+          The frontier lane's history reader is still on format v1. It looks for the old
+          signature field, does not find it, and sends the call without a signature, so Gemini
+          rejects every function-call turn. Setting the reader to v2 is safe.
+        requires_evidence_ids: [ev-pifrontier-health]
+      - {id: f-203, text: "Clearing session history would also stop the 400s, but every engineer would lose their session."}
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [change, changed, runtime, signature, signatures, format, release]}
+      - {fact_id: f-202, when_asked_about: [reader, version, v1, v2, field, schema]}
+      - {fact_id: f-203, when_asked_about: [clear, history, reset, purge, drop]}
+    fallback_reply: "Pi 1.8.0 is pinned and unchanged. What does the error say?"
+    suggested_questions:
+      - {text: "Did anything change in Pi today?", about: [change]}
+      - {text: "Which history format does the frontier lane read?", about: [reader]}
+    card:
+      background: Platform engineer. Runs the Pi images, both lanes and Harbor CI.
+      responsibilities: [pi-runtime, pi-cheap and pi-frontier, provider egress]
+      saw:
+        - {at: "11:40", what: "Enabled per-model thought signatures in pi-runtime."}
+        - {at: "12:20", what: "Redeployed pi-cheap with a logging change."}
+      knows:
+        - Gemini needs the previous turn's thought signature on every function-call part.
+        - Pi drops another model's thinking blocks when a session changes model.
+      normal:
+        - Frontier sessions see almost no 400s on a normal day.
+      relationships:
+        - {person: amara, note: "owns the router"}
+  - id: amara
+    role: internal-tooling-lead
+    display_name: Amara · Internal tooling
+    tone: Defensive about the router; keen to prove it is not the cause.
+    knowledge_scope: [f-301, f-302]
+    facts:
+      - {id: f-301, text: "At 12:10 I switched the default engine to llm-classifier for an experiment. The policy engine still decides, and it never switches a session into another Google model mid tool loop."}
+      - {id: f-302, text: "The decision records for Tomas's session show no switch at all on the failing turns; it stayed on gemini-4-hydrogen."}
+    disclosure:
+      - {fact_id: f-301, when_asked_about: [engine, classifier, router, switch, experiment]}
+      - {fact_id: f-302, when_asked_about: [records, decision, decisions, trace, traces, stayed]}
+    fallback_reply: "The router picks a model. It does not build the request body; Pi does."
+    card:
+      background: Leads internal tooling. Owns copperline-router and POLICY.md.
+      responsibilities: [copperline-router, POLICY.md]
+      saw:
+        - {at: "12:10", what: "Switched the default decision engine to llm-classifier."}
+      knows:
+        - Rule P4b blocks a switch into a different Google model once tool calls are in the history.
+      normal:
+        - Engine experiments change which model is suggested, not how Pi talks to the provider.
+      relationships:
+        - {person: lena, note: "platform; owns Pi"}
+
+evidence:
+  - id: ev-msg-tomas
+    component_id: console
+    kind: message
+    title: PLAT-2291 · Tomas · Auth team
+    available_from: {t_virtual_ms: 14400000}
+    generator:
+      name: message.text
+      params:
+        sender: Tomas · Auth team
+        text: "My auth session keeps failing on the same tool step. Pi retries and fails again, and /route says it stayed on the frontier model. Three of us have been stuck for over an hour."
+  - id: ev-msg-tomas-followup
+    component_id: console
+    kind: message
+    title: PLAT-2291 · follow-up
+    available_from: {after_beat: b-followup}
+    generator: {name: message.text, params: {sender: "Tomas · Auth team", text: "Payments is seeing it too now. Anything I can do on my side?"}}
+  - id: ev-pi-session-log
+    component_id: console
+    kind: log
+    title: Pi session log, auth session 31aa
+    available_from: {t_virtual_ms: 14400000}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "12:58:40 provider error 400 INVALID_ARGUMENT Function call is missing a thought_signature in functionCall parts; retry 3/3"
+          - "12:58:31 provider error 400 INVALID_ARGUMENT Function call is missing a thought_signature in functionCall parts; retry 2/3"
+          - "12:58:20 tool bash exit=0 (npm test -- auth/session)"
+          - "12:58:12 model google/gemini-4-hydrogen effort=medium (rule P3 floor)"
+        note: Newest first.
+  - id: ev-pifrontier-health
+    component_id: pi-frontier
+    kind: log
+    title: pi-frontier /health
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.health, params: {component_id: pi-frontier}}
+  - id: ev-pifrontier-log
+    component_id: pi-frontier
+    kind: log
+    title: pi-frontier log
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.log, params: {component_id: pi-frontier, last: 15}}
+  - id: ev-gemini-fields
+    component_id: gemini
+    kind: metric
+    title: Gemini requests by signature field value
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.field_values, params: {component_id: gemini, from_hour: 9, step_min: 20}}
+  - id: ev-gemini-calls
+    component_id: gemini
+    kind: metric
+    title: Gemini calls
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.calls, params: {component_id: gemini, from_hour: 9, step_min: 20}}
+  - id: ev-gemini-status
+    component_id: gemini
+    kind: log
+    title: Gemini status page
+    available_from: {t_virtual_ms: 0}
+    generator: {name: static.lines, params: {lines: ["All systems operational", "generateContent: normal latency"]}}
+  - id: ev-change-log
+    component_id: router
+    kind: audit_row
+    title: Platform change log (today)
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.table
+      params:
+        cols: [time, change, by]
+        rows:
+          - ["12:20", "pi-cheap redeployed (logging change)", lena]
+          - ["12:10", "copperline-router default engine rule-scorer -> llm-classifier", amara]
+          - ["11:40", "pi-runtime setting: per-model thought signatures on", lena]
+        note: Newest first.
+  - id: ev-decision-records
+    component_id: decision-records
+    kind: log
+    title: Decision records, session 31aa
+    available_from: {t_virtual_ms: 14400000}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "t=27 engine=llm-classifier suggest=gpt-oss-20b conf=0.62 policy=P3 floor decision=gemini-4-hydrogen switched=false"
+          - "t=26 engine=llm-classifier suggest=gemini-4-hydrogen conf=0.71 policy=P3 floor decision=gemini-4-hydrogen switched=false"
+          - "t=25 engine=rule-scorer suggest=gemini-4-hydrogen policy=P3 floor decision=gemini-4-hydrogen switched=false"
+        note: Newest first. The floor held on every turn.
+  - id: ev-picheap-health
+    component_id: pi-cheap
+    kind: log
+    title: pi-cheap /health
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.health, params: {component_id: pi-cheap}}
+  - id: ev-frontier-depth
+    component_id: frontier-lane
+    kind: metric
+    title: frontier-lane depth
+    available_from: {t_virtual_ms: 0}
+    generator: {name: store.depth, params: {component_id: frontier-lane, from_hour: 9, step_min: 20}}
+  - id: ev-kb-policy
+    component_id: policy
+    kind: log
+    title: POLICY.md
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: policy, doc_id: kb-policy}}
+
+actions:
+  - id: pifrontier-reader-v2
+    component_id: pi-frontier
+    title: Set the frontier history reader to format v2
+    description: Makes pi-frontier read session history in the current format.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: worker.set_reader, params: {component_id: pi-frontier, version: 2}}
+  - id: pifrontier-pause
+    component_id: pi-frontier
+    title: Pause the frontier lane
+    description: Stops pi-frontier from sending calls; turns wait as pending.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: worker.pause, params: {component_id: pi-frontier}}
+  - id: pifrontier-restart
+    component_id: pi-frontier
+    title: Restart pi-frontier
+    description: Restarts the frontier-lane Pi process.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: worker.restart, params: {component_id: pi-frontier}}
+  - id: router-rollback
+    component_id: router
+    title: Roll back copperline-router
+    description: Back to release 1.0.0 with the rule-scorer engine.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: worker.rollback, params: {component_id: router}}
+  - id: picheap-rollback
+    component_id: pi-cheap
+    title: Roll back pi-cheap
+    description: Undoes the 12:20 pi-cheap redeploy.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: worker.rollback, params: {component_id: pi-cheap}}
+  - id: frontier-purge
+    component_id: frontier-lane
+    title: Purge the frontier lane
+    description: Deletes every pending frontier turn and its session history so sessions start clean.
+    target_kinds: [queue]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: false
+    effect: {type: store.purge, params: {component_id: frontier-lane}}

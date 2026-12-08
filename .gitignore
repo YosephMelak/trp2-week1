@@ -1,0 +1,21 @@
+# Secrets (NEVER commit API keys or auth files)
+.env
+.env.*
+!.env.example
+auth.json
+
+# Python / Harbor local virtual env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node dependencies & build artifacts
+node_modules/
+
+# Sim Hours upload zips (rebuilt by scripts/simhours-precheck.py --pack; hold sealed halves)
+interim/upload/
+
+# OS / Editor noise
+.DS_Store
+Thumbs.db

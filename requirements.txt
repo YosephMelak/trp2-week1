@@ -1,0 +1,3 @@
+# Direct Python dependency for Phase 0 / Harbor work.
+# The full resolved environment is pinned in requirements.lock.txt.
+harbor==0.28.0

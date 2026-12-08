@@ -1,0 +1,114 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "01a254d4-95ac-74b3-b396-6fceeba33b5e",
+  "agent": {
+    "name": "pi",
+    "version": "1.8.0",
+    "model_name": "groq/openai/gpt-oss-20b"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-08T08:45:48.115Z",
+      "source": "user",
+      "message": "# Phase 0 smoke task\n\nCreate a file at `/app/smoke.txt` containing exactly the text `OK`.\n\nUse the `write` tool. Do not add extra text to the file. When the file exists, reply with `DONE`.",
+      "extra": {
+        "pi_event_id": "646d4756",
+        "pi_parent_id": "612acce9"
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-08T08:45:48.642Z",
+      "source": "agent",
+      "model_name": "groq/openai/gpt-oss-20b",
+      "message": "",
+      "reasoning_content": "We need to create /app/smoke.txt with content \"OK\". We can use write. Then reply accordingly.",
+      "tool_calls": [
+        {
+          "tool_call_id": "fc_dccf3542-fcdd-4ec4-8fc1-703568453f5d",
+          "function_name": "write",
+          "arguments": {
+            "content": "OK",
+            "path": "/app/smoke.txt"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "fc_dccf3542-fcdd-4ec4-8fc1-703568453f5d",
+            "content": "Successfully wrote to /app/smoke.txt",
+            "extra": {
+              "tool_name": "write",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 1151,
+        "completion_tokens": 56,
+        "cached_tokens": 256,
+        "cost_usd": 0.00019535,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 25,
+          "pi_total_tokens": 1207
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "143c7aa6",
+        "pi_parent_id": "646d4756",
+        "provider": "groq",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-581c6047-b307-4d57-a2a6-b7333ecf5b20",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-08T08:45:49.270Z",
+      "source": "agent",
+      "model_name": "groq/openai/gpt-oss-20b",
+      "message": "DONE",
+      "metrics": {
+        "prompt_tokens": 1222,
+        "completion_tokens": 5,
+        "cached_tokens": 0,
+        "cost_usd": 0.00020954,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 1227
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "80e45870",
+        "pi_parent_id": "3fceb721",
+        "provider": "groq",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-800b6512-5076-4387-ac7d-20bd31da3830",
+        "response_model": null,
+        "stop_reason": "stop",
+        "raw_stop_reason": "stop"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 2373,
+    "total_completion_tokens": 61,
+    "total_cached_tokens": 256,
+    "total_cost_usd": 0.00040489,
+    "total_steps": 3,
+    "extra": {
+      "cache_write_tokens": 0,
+      "reasoning_tokens": 25,
+      "pi_total_tokens": 2434
+    }
+  }
+}

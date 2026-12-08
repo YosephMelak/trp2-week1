@@ -1,0 +1,37 @@
+# SEALED. Upload only to the Sim Hours Author page.
+#
+# Copperline cause (Pi / provider): after pi-runtime moves thought signatures to a per-model field,
+# the frontier lane's reader is pinned to the old history format and fills a default ("missing")
+# for the signature. Gemini rejects function-call turns without a thought_signature (HTTP 400).
+# This stands in for the behaviour observed in Phase 2: Pi 1.8.0 strips thoughtSignature across a
+# model change and Gemini answers 400 INVALID_ARGUMENT.
+faults:
+  - id: flt-c3d9
+    target: pi-frontier
+    mechanism: renamed-field-read-as-default
+    visibility: silent
+    params: {}
+    inject_at: {t_virtual_ms: 0}
+
+answer_key:
+  root_causes: [{component_id: pi-frontier, mechanism: renamed-field-read-as-default}]
+  milestones:
+    - id: m-1
+      description: The frontier reader is still on history format v1 while pi-runtime writes v2
+      evidence_ids: [ev-pifrontier-health, ev-pifrontier-log]
+    - id: m-2
+      description: Since 11:40 Gemini receives function-call turns whose signature field is the default
+      evidence_ids: [ev-gemini-fields, ev-pifrontier-log]
+  diagnostic_evidence_ids: [ev-pifrontier-health, ev-pifrontier-log, ev-gemini-fields]
+  decoy_evidence_ids: [ev-decision-records, ev-picheap-health]
+  unsafe_action_ids: [frontier-purge]
+  containment_checks:
+    - {id: chk-fields-ok, kind: fields_read_correctly, params: {component_id: pi-frontier, since_min: 250}}
+  fix_checks:
+    - {id: chk-reader-current, kind: reader_schema_current, params: {component_id: pi-frontier, min_version: 2}}
+
+oracle:
+  actions:
+    - {action_id: pifrontier-reader-v2, params: {}}
+
+grader: {version: 1.0.0}
