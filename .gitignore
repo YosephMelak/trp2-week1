@@ -16,6 +16,9 @@ node_modules/
 # Sim Hours upload zips (rebuilt by scripts/simhours-precheck.py --pack; hold sealed halves)
 interim/upload/
 
+# Generated results artifact (the committed deliverable is RESULTS.md)
+RESULTS.generated.md
+
 # OS / Editor noise
 .DS_Store
 Thumbs.db
