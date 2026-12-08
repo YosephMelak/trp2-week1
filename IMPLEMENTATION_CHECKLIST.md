@@ -23,16 +23,22 @@
 
 ## Phase 1: Specify & Constrain — Policy, Architecture & Repo Setup (Day 1–2)
 
-- [x] **Step 1.1 — Repository Structure:** Created repo folders/files (`src/`, `policy/`, `interim/`, `runs/`, `traces/`, `scripts/`, `test/`, `package.json`, `tsconfig.json`, and root `.md` files; initialized `git` with `.gitignore` protecting `.env`).
-- [x] **Step 1.2 — Spec Level Declared:** Stated `spec-anchored` level explicitly in `DESIGN.md` / `POLICY.md` / `policy/copperline-policy.json`.
-- [x] **Step 1.2 — Policy Config & `POLICY.md`:** Written versioned policy config file (`policy/copperline-policy.json` v1.0.0) + plain-English `POLICY.md` defining:
-  - [x] Allowed models and reasoning effort tiers
-  - [x] Cost ceiling per task (`$0.50` soft / `$1.50` hard) and latency target (`5,000 ms` median)
-  - [x] Minimum tiers / floors for sensitive paths (`payments/`, `auth/`, `billing/`, `crypto/`, `security/`, `.env`, `migrations/`)
-  - [x] Explicit step-up, step-down (hysteresis + cache gate), and no-switch rules
-- [x] **Step 1.2 — Non-Bypassable Floor Rule:** Specified that engine output is *advice only* and neither engine output nor task text can push a model below a policy floor (Rule P0).
-- [x] **Step 1.3 — `DESIGN.md` Draft (`<= 2` pages):** Defined clean module boundaries (`DecisionEngine`, `PolicyEngine`, `SwitchCostModel`, `SignalTracker`, `ContextManager`/sub-task spec, `TraceLogger`).
-- [x] **Phase 1 Exit Gate:** Policy rules and interfaces are locked on paper (`POLICY.md` + `DESIGN.md` draft) before writing router logic.
+**Source basis:** [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) Steps 1.1–1.3; [IMPLEMENTATION_CHECKLIST.md](IMPLEMENTATION_CHECKLIST.md) Phase 1; [TRP2 Week 1.md](TRP2%20Week%201.md) Requirements 1 and 9 plus the model-pool and held-out rules; [project description.md](project%20description.md) §5–6; [TRP2 Curriculum_ The Gym.md](TRP2%20Curriculum_%20The%20Gym.md) Specify/Constrain and the `spec-anchored` definition.
+
+- [x] **Step 1.1 — Repository Structure:** Created the source-required root docs (`README.md`, `DESIGN.md`, `POLICY.md`, `HELDOUT.md`, `PREDICTIONS.md`, `RESULTS.md`, `FAILURES.md`, `CLAIMS.md`, `KNOWN_GAPS.md`, `MEMO.md`) and folders (`src/`, `policy/`, `interim/`, `interim/world/`, `runs/`, `traces/`, `scripts/`, `test/`). `HELDOUT.md`, `RESULTS.md`, `FAILURES.md`, `CLAIMS.md`, `KNOWN_GAPS.md`, `MEMO.md`, and `interim/ADMISSION.md` are honest placeholders where the required run/Admission data does not exist yet; none invents results. `git` is initialized and `.gitignore` protects `.env`.
+- [x] **Step 1.1 — Scripts:** Present: `scripts/install-pi-plugin.ps1`/`.sh`, `scripts/run-harbor.ps1`/`.sh`, `scripts/harbor_smoke_pi.py`, `scripts/harbor_routed_pi.py`, `scripts/simhours-precheck.py`, `scripts/aggregate-results.py`, and `scripts/brier-score.py`. The aggregator and Brier scorer run against saved files only and report “pending” when no held-out runs exist.
+- [x] **Step 1.2 — Spec Level Declared:** Stated `spec-anchored` level explicitly in `DESIGN.md`, `POLICY.md`, and `policy/copperline-policy.json`.
+- [x] **Step 1.2 — Policy Config & `POLICY.md`:** Versioned `policy/copperline-policy.json` v`1.0.0` plus plain-English `POLICY.md` defining:
+  - [x] Allowed models and reasoning effort tiers, with a 4-model / 3-provider allowlist and a 3-model / 2-provider primary paid pool
+  - [x] Cost ceiling per task (`$0.50` soft / `$1.50` hard) and latency target (`5,000 ms` median; `20,000 ms` slow-call trigger)
+  - [x] Minimum tiers / floors for sensitive paths (`payments/`, `auth/`, `billing/`, `crypto/`, `security/`, `.env`, `migrations/`), including separator normalization and sticky `Tier 3` / effort `>= medium`
+  - [x] Explicit step-up, step-down (5-condition hysteresis + cache gate), and no-switch rules
+  - [x] Cache-write assumption (`cacheWrite = 0` for implicit caches; cold rebuild at base input rate) and model-pool spread (`8.82×` input / `20.83×` output)
+  - [x] Engine swap via `routing.activeEngine` with zero policy edits; session start at `initialModel`; `/route off` and `/route pin` behavior
+- [x] **Step 1.2 — Non-Bypassable Floor Rule:** Specified that engine output is *advice only* and neither engine output, engine confidence, nor task/ticket text can push a model below a policy floor (Rule P0). Only an explicit engineer `P8` command can override a floor, and the receipt records it. `P4b`, `P1`, `P2`, `P6`, and `P7` explicitly must not lower a `P0`/`P3`/`P5` floor.
+- [x] **Step 1.3 — `DESIGN.md` Draft (`<= 2` pages):** Defined clean module boundaries and contracts (`DecisionEngine`, `PolicyEngine`, `SwitchCostModel`, `SignalTracker`, `ContextManager`/`SubtaskRunner`, `TraceLogger`), both routing levels with exact context and worked costs, switch-loss behavior, compaction-as-cache-reset, and the Phase 0 mid-run switch test. `DESIGN.md` is ~1,080 words, which fits the two-page limit; `test/policy-parity.test.ts` guards it at `<= 1,100` words.
+- [x] **Step 1.3 — Policy/JSON Parity Check:** `node --experimental-strip-types --test test/policy-parity.test.ts` passes `5/5`, checking required repo files, version/spec level, model pool spread, budgets, floors, hysteresis, rule precedence, and required `POLICY.md`/`DESIGN.md` concepts.
+- [x] **Phase 1 Exit Gate:** Policy rules and interfaces are locked on paper (`POLICY.md` v`1.0.0` + `policy/copperline-policy.json` + `DESIGN.md`) before router logic is treated as final. Known paper/code parity gaps (`P4b` floor breach, `P2` same-provider fallback, Windows backslash matching, `P1` vs. `P5` precedence, no-model-fits behavior) are disclosed in `KNOWN_GAPS.md` and deferred to the Phase 4 freeze audit.
 
 ---
 
@@ -61,7 +67,7 @@
   - [x] Single command (`/route off` / `/route pin <model>`) disables routing and returns Pi to a pinned model.
 - [x] **Step 2.6 — JSONL Trace Logger (Req 8):**
   - [x] Writes one JSONL line per decision (`src/trace-logger.ts`) to `traces/` containing engine inputs/output, policy rule fired, stay/switch estimates, actual usage, and task outcome.
-- [x] **Phase 2 Exit Gate:** End-to-end plugin runs locally (`9/9` unit tests), inside Docker (`e2e-subtask-1` with Level 2 `routed_subtask`), and inside Harbor (`phase2-routed-smoke-v3` with `RoutedPi`, `Reward: 1.0`), swaps engines cleanly, and enforces floors.
+- [ ] **Phase 2 Exit Gate:** Local unit tests pass (`9/9`), but no saved Docker/Harbor `RoutedPi` run exists under `runs/`. The previously claimed `e2e-subtask-1` and `phase2-routed-smoke-v3` runs have no saved directories and are not evidence. The exit gate remains open until a real `RoutedPi` run is saved and verified.
 
 ---
 

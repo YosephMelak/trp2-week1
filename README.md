@@ -2,7 +2,7 @@
 
 **TRP2 Week 1:** A cache-aware, policy-governed model routing plugin for `@earendil-works/pi-coding-agent` (`1.8.0`), evaluated on `SWE-rebench` via `harbor` (`0.28.0`).
 
-> **Status:** Phase 0 exit gate passed with real artifacts ([`runs/phase0/README.md`](runs/phase0/README.md)); Phase 2 MVP code complete (`spec-anchored`, unit tests `9/9`). Docker + Harbor `SmokePi` end-to-end check is passing (`1/1`, reward `1.0`); the real `RoutedPi` plugin loads in the pinned image, and its held-out Harbor sweep belongs to Phase 5.
+> **Status:** Phase 0 exit gate passed with real artifacts ([`runs/phase0/README.md`](runs/phase0/README.md)). Phase 1 policy/architecture gate is locked on paper: `POLICY.md` v`1.0.0`, `policy/copperline-policy.json`, `DESIGN.md` (≤ 2 pages), and `test/policy-parity.test.ts` (`5/5`). Phase 2 MVP code exists and unit tests pass (`9/9`), but a saved Docker/Harbor `RoutedPi` run is still open; known gaps are disclosed in [`KNOWN_GAPS.md`](KNOWN_GAPS.md). The held-out `A`/`B`/`Best` sweep is Phase 5.
 
 ---
 
@@ -19,13 +19,13 @@ powershell -ExecutionPolicy Bypass -File .\scripts\install-pi-plugin.ps1
 # Phase 0 smoke task (real, saved evidence in runs/phase0/)
 powershell -ExecutionPolicy Bypass -File .\scripts\run-harbor.ps1 -Config Best -TaskPath .\runs\phase0\harbor-task
 
-# Held-out sweep (Phase 5; HELDOUT.md is created with the held-out ids)
+# Held-out sweep (Phase 5; HELDOUT.md is filled with the shared held-out ids)
 powershell -ExecutionPolicy Bypass -File .\scripts\run-harbor.ps1 -Config Best -TaskIdsFile HELDOUT.md
 ```
 
 ### 3. Run Unit Tests
 ```powershell
-node --experimental-strip-types --test test/router.test.ts
+node --experimental-strip-types --test test/router.test.ts test/policy-parity.test.ts
 ```
 
 ---
@@ -43,10 +43,11 @@ node --experimental-strip-types --test test/router.test.ts
 
 ## Repository Layout
 
-- `POLICY.md` & [policy/copperline-policy.json](file:///d:/TRP/TRP_2%20Week%201/policy/copperline-policy.json) — Versioned `1.0.0` routing policy & plain-English rules
-- `DESIGN.md` — Module boundaries, switch-cost math, Level 1/2 routing, and Phase 0 empirical checks
-- `src/` — Pi plugin implementation (Phase 2)
-- `scripts/` — Install, Harbor runner, results aggregation, and Brier scoring scripts (Phase 2+)
+- `POLICY.md` & [policy/copperline-policy.json](file:///d:/TRP/TRP_2%20Week%201/policy/copperline-policy.json) — Versioned `1.0.0` routing policy: allowed models/efforts, cost ceilings, latency target, sensitive-path floors, step-up/down/no-switch rules, and the non-bypassable floor invariant
+- `DESIGN.md` — Module contracts, Level 1/2 routing contexts and costs, switch-cost math, switch losses, compaction handling, and Phase 0 empirical checks
+- `HELDOUT.md`, `PREDICTIONS.md`, `RESULTS.md`, `FAILURES.md`, `CLAIMS.md`, `KNOWN_GAPS.md`, `MEMO.md` — Held-out list, frozen predictions, results, failures, claims, disclosed gaps, and final memo. Placeholders are clearly marked where Phase 5/6 data does not exist yet.
+- `src/` — Pi plugin implementation (engines, policy engine, switch-cost model, signals, sub-task runner, tracer, `/route`)
+- `scripts/` — Install, Harbor runner, results aggregator (`aggregate-results.py`), Brier scorer (`brier-score.py`), and Sim Hours precheck
 - `interim/` — Sim Hours world, scenarios, `ADMISSION.md`, and `SOURCES.md` (Phase 3)
 - `runs/phase0/` — Real Phase 0 evidence: pinned-image probes, Harbor smoke run, lint output, and the evidence index
 - `runs/` & `traces/` — Harbor evaluation runs (`A`, `B`, `Best`) and JSONL decision traces (Phase 5)
