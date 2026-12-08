@@ -58,6 +58,18 @@ test("POLICY.md and the versioned JSON agree on version, spec level, models, bud
     assert.equal(typeof model.cache.effortChangeResetsCache, "boolean");
   }
 
+  // Routing defaults and the pinned platform are part of the JSON contract too.
+  assert.ok(policyMd.includes(policy.pinnedPlatform.piPackage));
+  assert.ok(policyMd.includes(policy.pinnedPlatform.piVersion));
+  assert.ok(policyMd.includes(policy.pinnedPlatform.harborVersion));
+  assert.ok(policyMd.includes("harbor.agents.installed.pi:Pi"));
+  assert.ok(policy.routing.enabledByDefault === true);
+  assert.ok(policyMd.includes(policy.routing.activeEngine));
+  assert.ok(policyMd.includes(policy.routing.initialModel));
+  assert.ok(policyMd.includes(policy.routing.defaultPinnedModel));
+  assert.ok(policyMd.includes(policy.routing.subtaskDefaultModel));
+  assert.ok(policyMd.toLowerCase().includes("enabled by default"));
+
   assert.equal(policy.budgets.softCeilingUsd, 0.5);
   assert.equal(policy.budgets.hardCeilingUsd, 1.5);
   assert.equal(policy.budgets.targetLatencyMs, 5000);

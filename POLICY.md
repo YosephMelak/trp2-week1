@@ -5,6 +5,10 @@
 **Owner:** Copperline Internal Tooling Team<br>
 **Audience:** Engineering leadership, security/payments reviewers, and engineers using Pi.
 
+**Pinned platform:** Pi `@earendil-works/pi-coding-agent@1.8.0`, Harbor `0.28.0`, Harbor adapter `pi` (`harbor.agents.installed.pi:Pi`).
+
+**Routing defaults:** routing is enabled by default; the active engine is `rule-scorer`; the initial model is `google/gemini-3.5-flash-lite` at `medium`; the default pinned model is `google/gemini-4-hydrogen` at `medium`; the sub-task default is `groq/openai/gpt-oss-20b` at `medium`; every model's default effort is `medium` unless a rule raises it.
+
 ---
 
 ## Plain-English Summary
