@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Run the Sim Hours pack's offline check.py on interim/world/.
 
-The bundled check.py predates two things the engine and the assignment require: world ids of the
-form `<domain>/<slug>` (`software/copperline-agent`) and the world `description` field (schema
-1.22.0). This copies each folder to a temp dir, rewrites only those two things, and runs check.py.
-The engine's Import & check on the Author page stays the authoritative verdict.
+The bundled check.py predates the world `description` field (schema 1.22.0). This copies each
+folder to a temp dir, strips only that field, and runs check.py. World ids stay a plain slug
+(`copperline-agent`): the live `scenario_check` rejects a `/` in a bare world.yaml id, and a project
+upload puts the world in the assignment's domain itself. The engine's Import & check (or the MCP
+`scenario_check`) stays the authoritative verdict.
 
     python scripts/simhours-precheck.py            # world plus every scenario folder
     python scripts/simhours-precheck.py --pack     # also build the upload zips in interim/upload/
@@ -31,13 +32,10 @@ UPLOAD_DIR = ROOT / "interim" / "upload"
 PACK = ROOT / "simhours-authoring"
 WORLD_CHECK = PACK / "simhours-world-author" / "scripts" / "check.py"
 SCENARIO_CHECK = PACK / "simhours-scenario-author" / "scripts" / "check.py"
-WORLD_ID = "software/copperline-agent"
-SLUG_ID = "copperline-agent"
 FILES = ("scenario.yaml", "sealed.yaml", "rubric.yaml", "world.yaml")
 
 
 def normalise(text: str) -> str:
-    text = text.replace(WORLD_ID, SLUG_ID)
     return re.sub(r"^description: >-\n(?:  .*\n)+", "", text, flags=re.MULTILINE)
 
 

@@ -7,7 +7,7 @@
 # Nothing here names the answer; the cause and its proof are in sealed.yaml.
 id: warm-on-paper
 version: 1.0.0
-world: {id: software/copperline-agent, version: 1.0.0}
+world: {id: copperline-agent, version: 1.0.0}
 title: Warm on paper
 clock_origin: "2026-12-09T09:00:00Z"
 brief:
@@ -165,10 +165,10 @@ evidence:
       name: static.lines
       params:
         lines:
-          - "t=19 effort medium->high rule=P7-effort-gate cacheWarm=true prefix=7083 stay=0.00053 switch=0.00053 actual cacheRead=0 input=7083 cost=0.01062"
-          - "t=18 call gemini-4-hydrogen medium cacheWarm=true prefix=6950 stay=0.00052 actual cacheRead=4819 input=2131 cost=0.00356"
+          - "[route] t=19 (call) -> google/gemini-4-hydrogen:high | rule=P0_ENGINE_ADVICE_ACCEPTED (effort medium->high) | cacheWarm=true prefix=7083 stay=$0.00053 switch=$0.00053 | actual cacheRead=0 input=7083 cost=$0.01062"
+          - "[route] t=18 (call) -> google/gemini-4-hydrogen:medium | rule=P0_ENGINE_ADVICE_ACCEPTED | cacheWarm=true prefix=6950 stay=$0.00052 | actual cacheRead=4819 input=2131 cost=$0.00356"
           - "t=11 compaction firstKeptEntryId=e-311 compactionReset=true"
-          - "t=10 call gemini-4-hydrogen medium cacheWarm=true prefix=9120 stay=0.00068 actual cacheRead=8800 cost=0.00114"
+          - "[route] t=10 (call) -> google/gemini-4-hydrogen:medium | rule=P0_ENGINE_ADVICE_ACCEPTED | cacheWarm=true prefix=9120 stay=$0.00068 | actual cacheRead=8800 cost=$0.00114"
         note: Newest first. Estimates in USD for the next call's input only.
   - id: ev-receipt
     component_id: console

@@ -1,10 +1,11 @@
 import { basename, join } from "node:path";
 import { writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import { AVAILABLE_ENGINES, createDecisionEngine } from "./engines/index.ts";
 import { PolicyEngine } from "./policy-engine.ts";
-import { loadPolicyConfig } from "./policy-loader.ts";
+import { loadPolicyConfig, resolvePolicyPath } from "./policy-loader.ts";
 import { SignalTracker } from "./signals.ts";
 import { runIsolatedSubtask } from "./subtask-runner.ts";
 import { roundUsd, SwitchCostModel } from "./switch-cost.ts";
@@ -143,6 +144,7 @@ export default function copperlineRouterExtension(pi: ExtensionAPI) {
         floorApplied: decision.floorApplied,
         decision: `${decision.finalModel}:${decision.finalEffort}`,
         overridden: decision.overridden,
+        rejected: decision.rejected,
         reason: decision.reason,
       },
       economics: {
@@ -159,6 +161,11 @@ export default function copperlineRouterExtension(pi: ExtensionAPI) {
     };
 
     logger.recordDecision(record);
+    if (decision.rejected) {
+      const message = `[copperline] policy rejected call (${decision.ruleFired}): ${decision.reason}`;
+      console.error(message);
+      throw new Error(message);
+    }
     const shortLine = TraceLogger.formatShortDecision(record);
     if (ctx.hasUI) {
       ctx.ui.setStatus("copperline-router", `${decision.finalModel}:${decision.finalEffort} (${decision.ruleFired})`);
@@ -340,6 +347,13 @@ export default function copperlineRouterExtension(pi: ExtensionAPI) {
       expectedOutput: Type.String({ description: "Exact summary/artifact expected back." }),
     }),
     async execute(_toolCallId, params, signal, _onUpdate, ctx) {
+      if (process.env.COPPERLINE_ROUTER_CHILD === "1") {
+        return {
+          content: [{ type: "text", text: "Nested routed_subtask is disabled in a child session." }],
+          details: { rejected: true, reason: "nested_subtask_disabled" },
+          isError: true,
+        };
+      }
       const spec: SubtaskSpec = {
         goal: params.goal,
         relevantFiles: params.relevantFiles ?? [],
@@ -395,15 +409,6 @@ export default function copperlineRouterExtension(pi: ExtensionAPI) {
       });
 
       const logger = ensureTraceLogger(ctx);
-      const runRes = await runIsolatedSubtask({
-        spec,
-        modelKey: decision.finalModel,
-        effort: decision.finalEffort,
-        cwd: ctx.cwd,
-        policy,
-        signal,
-      });
-
       logger.recordDecision({
         taskId: process.env.COPPERLINE_TASK_ID?.trim() || basename(ctx.cwd) || "local-task",
         runId: basename(logger.getTraceFilePath(), ".jsonl"),
@@ -424,6 +429,7 @@ export default function copperlineRouterExtension(pi: ExtensionAPI) {
           floorApplied: decision.floorApplied,
           decision: `${decision.finalModel}:${decision.finalEffort}`,
           overridden: decision.overridden,
+          rejected: decision.rejected,
           reason: decision.reason,
         },
         economics: {
@@ -435,9 +441,34 @@ export default function copperlineRouterExtension(pi: ExtensionAPI) {
           breakEvenTurns: decision.economics.breakEvenTurns,
           switched: decision.finalModel !== currentModelKey,
         },
-        actualUsage: runRes.usage,
+        actualUsage: null,
         outcome: "pending",
       });
+
+      if (decision.rejected) {
+        return {
+          content: [
+            {
+              type: "text",
+              text: `[Subtask rejected by policy: ${decision.ruleFired}] ${decision.reason}`,
+            },
+          ],
+          details: { ruleFired: decision.ruleFired, rejected: true },
+          isError: true,
+        };
+      }
+
+      const runRes = await runIsolatedSubtask({
+        spec,
+        modelKey: decision.finalModel,
+        effort: decision.finalEffort,
+        cwd: ctx.cwd,
+        policy,
+        extensionEntry: fileURLToPath(import.meta.url),
+        policyPath: resolvePolicyPath(),
+        signal,
+      });
+      logger.attachUsageToLatest("subtask", runRes.usage);
 
       return {
         content: [

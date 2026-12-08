@@ -55,7 +55,7 @@
   - [x] Logs provider-reported cached input, uncached input, cache write, and output tokens *after* each call (`message_end`, overwriting transient error retries).
 - [x] **Step 2.3 — Two-Level Routing & Context Integrity (Req 4 & 5):**
   - [x] **Level 1 (Per-call):** Routes between LLM calls within a session via `pi.setModel()` / `pi.setThinkingLevel()` without rewriting prefixes (`before_provider_request` strictly read-only) and enforces `P4b` `thought_signature` compatibility guard.
-  - [x] **Level 2 (Sub-task):** `routed_subtask` (`src/subtask-runner.ts`) spawns fresh-context child `pi` sessions using a concise written spec (`goal`, `relevantFiles`, `constraints`, `verificationCommand`, `expectedOutput`) instead of full parent history.
+  - [x] **Level 2 (Sub-task):** `routed_subtask` (`src/subtask-runner.ts`) spawns fresh-context child `pi` sessions using a concise written spec (`goal`, `relevantFiles`, `constraints`, `verificationCommand`, `expectedOutput`) instead of full parent history. The child is launched with the router extension (not `--no-extensions`) and `COPPERLINE_POLICY_PATH`, so it enforces the sensitive-path floor itself; nested `routed_subtask` is disabled in the child.
   - [x] Documented exact context received and cost at both levels in `DESIGN.md`.
 - [x] **Step 2.4 — Runtime Signals & Step-Up/Step-Down (Req 6):**
   - [x] Captures `>= 2` live session signals (`src/signals.ts`: tool non-zero exit code, test failure patterns, edit-region thrashing, stalled turns, plus sensitive paths).
@@ -67,7 +67,8 @@
   - [x] Single command (`/route off` / `/route pin <model>`) disables routing and returns Pi to a pinned model.
 - [x] **Step 2.6 — JSONL Trace Logger (Req 8):**
   - [x] Writes one JSONL line per decision (`src/trace-logger.ts`) to `traces/` containing engine inputs/output, policy rule fired, stay/switch estimates, actual usage, and task outcome.
-- [ ] **Phase 2 Exit Gate:** Local unit tests pass (`9/9`), but no saved Docker/Harbor `RoutedPi` run exists under `runs/`. The previously claimed `e2e-subtask-1` and `phase2-routed-smoke-v3` runs have no saved directories and are not evidence. The exit gate remains open until a real `RoutedPi` run is saved and verified.
+- [x] **Step 2.7 — Phase 2 parity fixes (G1–G5, G7):** Fixed Windows separator normalization, `P4b` floor-safe rejection, different-provider `P2` with `minTier`, `P1` floor override, `NO_MODEL_FITS_PREFIX` rejection, and the child policy extension. Regressions live in `test/router.test.ts`.
+- [x] **Phase 2 Exit Gate:** Local unit tests pass (`20/20`) and a real Docker/Harbor `RoutedPi` run is saved at `runs/phase2/routed-smoke-phase2/`: `1/1` completed, reward `1.0`, `0` exceptions, `$0.0004541`, 2 JSONL decision records + receipt. The earlier claimed `e2e-subtask-1` and `phase2-routed-smoke-v3` runs remain retracted; this saved run is the evidence. A live Level 2 `routed_subtask` child run is still not saved (see `KNOWN_GAPS.md` residual gap).
 
 ---
 

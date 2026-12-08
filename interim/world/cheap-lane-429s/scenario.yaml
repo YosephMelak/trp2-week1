@@ -9,7 +9,7 @@
 # Nothing here names the answer; the cause and its proof are in sealed.yaml.
 id: cheap-lane-429s
 version: 1.0.0
-world: {id: software/copperline-agent, version: 1.0.0}
+world: {id: copperline-agent, version: 1.0.0}
 title: Zero-usage turns on the cheap lane
 clock_origin: "2026-12-09T09:00:00Z"
 brief:
@@ -172,9 +172,9 @@ evidence:
       name: static.lines
       params:
         lines:
-          - "t=4 call gpt-oss-20b low rule=P4 prefix=2360/4500 fits=true actual input=0 cacheRead=0 output=0 cost=0.0000"
-          - "t=3 call gpt-oss-20b low rule=P4 prefix=2290/4500 fits=true actual input=0 cacheRead=0 output=0 cost=0.0000"
-          - "t=2 call gpt-oss-20b low rule=P4 prefix=2311/4500 fits=true actual input=1287 cacheRead=1024 output=212 cost=0.0004"
+          - "[route] t=4 (call) -> groq/openai/gpt-oss-20b:low | rule=P0_ENGINE_ADVICE_ACCEPTED | prefix=2360 cap=4500 | actual input=0 cacheRead=0 output=0 cost=$0.0000"
+          - "[route] t=3 (call) -> groq/openai/gpt-oss-20b:low | rule=P0_ENGINE_ADVICE_ACCEPTED | prefix=2290 cap=4500 | actual input=0 cacheRead=0 output=0 cost=$0.0000"
+          - "[route] t=2 (call) -> groq/openai/gpt-oss-20b:low | rule=P0_ENGINE_ADVICE_ACCEPTED | prefix=2311 cap=4500 | actual input=1287 cacheRead=1024 output=212 cost=$0.0004"
         note: Newest first. Harbor batch sessions after 12:30.
   - id: ev-gemini-cache
     component_id: gemini

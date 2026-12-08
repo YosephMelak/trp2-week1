@@ -47,9 +47,10 @@ export class SignalTracker {
   /** Record a file path or shell command and activate sticky sensitive-path lock if matched. */
   checkSensitiveText(text: string): void {
     if (!text) return;
-    const lower = text.toLowerCase();
+    // Normalize Windows separators so `payments\ledger.ts` cannot bypass the floor.
+    const normalized = text.toLowerCase().replace(/\\/g, "/");
     for (const pattern of this.policy.floors.sensitivePathPatterns) {
-      if (lower.includes(pattern.toLowerCase())) {
+      if (normalized.includes(pattern.toLowerCase())) {
         this.sensitivePathLock = true;
         this.matchedSensitivePaths.add(pattern);
       }

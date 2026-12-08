@@ -42,7 +42,7 @@ PolicyEngine.evaluate({ advice, signals, estimateForTarget }) ─► PolicyDecis
 | Level | Context received | Typical cost (input + assumed 350 output) |
 | :--- | :--- | :--- |
 | **Level 1 (per-call)** | Pi's full native session context (system prompt + tools + message tree), never modified by the plugin. Triggered at `before_agent_start` and `turn_end`. | At `60,000` prefix: Tier 3 warm ≈ `$0.0071`; cold ≈ `$0.0926`. Warm-cache switches pay a full rebuild and are blocked unless `breakEvenTurns <= 3` or the cache is already cold. |
-| **Level 2 (sub-task)** | A **fresh** `pi -p --no-session --no-extensions` process given only the written `SubtaskSpec`; zero parent transcript. The child has no router, so name known sensitive paths in the spec (`KNOWN_GAPS.md` G7). | At `3,000` prefix: Groq ≈ `$0.00064`; Gemini Flash-Lite ≈ `$0.0018`. Cache starts cold, so there is no warm-cache penalty. |
+| **Level 2 (sub-task)** | A **fresh** `pi -p --no-session --extension <router>` process given only the written `SubtaskSpec`; zero parent transcript. The child loads this extension and `COPPERLINE_POLICY_PATH`, so it enforces floors itself. | At `3,000` prefix: Groq ≈ `$0.00064`; Gemini Flash-Lite ≈ `$0.0018`. Cache starts cold, so there is no warm-cache penalty. |
 
 **Prefix integrity:** `before_provider_request` is used strictly read-only for telemetry. The plugin never edits system prompts, tool schemas, or front-prefix messages at Level 1. A sub-task spec is the only context the plugin assembles.
 
@@ -60,7 +60,7 @@ Let `P` = `prefixTokens`, `O` = expected output tokens (`350` default or rolling
 
 **What a switch loses (Phase 0):**
 
-1. **Thinking blocks / `thought_signature`:** in the `groq/openai/gpt-oss-20b` → `google/gemini-3.5-flash-lite` probe, Pi stripped Groq’s thinking block and translated tool schemas. Because the switch happened after a tool call, Gemini rejected the next request with `400 INVALID_ARGUMENT: Function call is missing a thought_signature in functionCall parts`; retries after Pi re-established the signature succeeded. `P4b` blocks switching into `google/*` once tool calls exist, but must never lower a `P0`/`P3`/`P5` floor; if no non-Google model satisfies the floor, policy holds and requests a context reset.
+1. **Thinking blocks / `thought_signature`:** in the `groq/openai/gpt-oss-20b` → `google/gemini-3.5-flash-lite` probe, Pi stripped Groq’s thinking block and translated tool schemas. Because the switch happened after a tool call, Gemini rejected the next request with `400 INVALID_ARGUMENT: Function call is missing a thought_signature in functionCall parts`; retries after Pi re-established the signature succeeded. `P4b` blocks switching into `google/*` once tool calls exist, but must never lower a `P0`/`P3`/`P5` floor; if no non-Google model satisfies the floor, policy holds only when the current model already meets it, otherwise rejects with `NO_FLOOR_COMPLIANT_MODEL`.
 2. **Prompt cache:** a target cannot read another model’s KV cache. On `google/gemini-3.5-flash-lite`, changing `medium` → `high` dropped `cacheRead` from `4,098` to `0` on the next call (`input 6,906` billed uncached). `google/gemini-4-hydrogen` returned `503 UNAVAILABLE` during the probe, so no hydrogen cache number is claimed.
 3. **Tool/reasoning formats:** providers differ; Pi translates tool schemas, but provider signatures are not portable, so a model change can cost correctness as well as tokens.
 

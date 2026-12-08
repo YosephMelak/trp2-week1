@@ -8,7 +8,7 @@
 # Nothing here names the answer; the cause and its proof are in sealed.yaml.
 id: missing-thought-signature
 version: 1.0.0
-world: {id: software/copperline-agent, version: 1.0.0}
+world: {id: copperline-agent, version: 1.0.0}
 title: Stuck in the tool loop
 clock_origin: "2026-12-09T09:00:00Z"
 brief:
@@ -175,7 +175,7 @@ evidence:
           - "12:58:40 provider error 400 INVALID_ARGUMENT Function call is missing a thought_signature in functionCall parts; retry 3/3"
           - "12:58:31 provider error 400 INVALID_ARGUMENT Function call is missing a thought_signature in functionCall parts; retry 2/3"
           - "12:58:20 tool bash exit=0 (npm test -- auth/session)"
-          - "12:58:12 model google/gemini-4-hydrogen effort=medium (rule P3 floor)"
+          - "12:58:12 model google/gemini-4-hydrogen effort=medium (rule P3_SENSITIVE_PATH_FLOOR)"
         note: Newest first.
   - id: ev-pifrontier-health
     component_id: pi-frontier
@@ -230,9 +230,9 @@ evidence:
       name: static.lines
       params:
         lines:
-          - "t=27 engine=llm-classifier suggest=gpt-oss-20b conf=0.62 policy=P3 floor decision=gemini-4-hydrogen switched=false"
-          - "t=26 engine=llm-classifier suggest=gemini-4-hydrogen conf=0.71 policy=P3 floor decision=gemini-4-hydrogen switched=false"
-          - "t=25 engine=rule-scorer suggest=gemini-4-hydrogen policy=P3 floor decision=gemini-4-hydrogen switched=false"
+          - "t=27 engine=llm-classifier suggest=gpt-oss-20b conf=0.62 policy=P3_SENSITIVE_PATH_FLOOR decision=gemini-4-hydrogen switched=false"
+          - "t=26 engine=llm-classifier suggest=gemini-4-hydrogen conf=0.71 policy=P3_SENSITIVE_PATH_FLOOR decision=gemini-4-hydrogen switched=false"
+          - "t=25 engine=rule-scorer suggest=gemini-4-hydrogen policy=P3_SENSITIVE_PATH_FLOOR decision=gemini-4-hydrogen switched=false"
         note: Newest first. The floor held on every turn.
   - id: ev-picheap-health
     component_id: pi-cheap

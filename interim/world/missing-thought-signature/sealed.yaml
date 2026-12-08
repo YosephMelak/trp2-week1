@@ -3,8 +3,8 @@
 # Copperline cause (Pi / provider): after pi-runtime moves thought signatures to a per-model field,
 # the frontier lane's reader is pinned to the old history format and fills a default ("missing")
 # for the signature. Gemini rejects function-call turns without a thought_signature (HTTP 400).
-# This stands in for the behaviour observed in Phase 2: Pi 1.8.0 strips thoughtSignature across a
-# model change and Gemini answers 400 INVALID_ARGUMENT.
+# This stands in for the behaviour observed in Phase 0 (runs/phase0/probes/cross-provider-probe.jsonl):
+# after a model change Pi 1.8.0 does not carry thoughtSignature and Gemini answers 400 INVALID_ARGUMENT.
 faults:
   - id: flt-c3d9
     target: pi-frontier

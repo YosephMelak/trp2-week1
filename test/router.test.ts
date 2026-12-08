@@ -7,7 +7,7 @@ import { createDecisionEngine } from "../src/engines/index.ts";
 import { PolicyEngine } from "../src/policy-engine.ts";
 import { loadPolicyConfig } from "../src/policy-loader.ts";
 import { SignalTracker } from "../src/signals.ts";
-import { buildSubtaskPrompt } from "../src/subtask-runner.ts";
+import { buildSubtaskPiArgs, buildSubtaskPrompt } from "../src/subtask-runner.ts";
 import { SwitchCostModel } from "../src/switch-cost.ts";
 import { TraceLogger } from "../src/trace-logger.ts";
 import type { EngineAdvice } from "../src/types.ts";
@@ -87,7 +87,7 @@ test("Prefix/TPM guardrail blocks Groq above 4,500 tokens", () => {
   assert.equal(decision.ruleFired, "P4_PREFIX_TPM_GUARDRAIL");
 });
 
-test("Edit thrashing and test failures trigger immediate step-up (with P4b non-Google fallback mid-tool-loop)", () => {
+test("Edit thrashing and test failures trigger immediate step-up and reject a sub-floor non-Google fallback", () => {
   const engine = new PolicyEngine(policy);
   const cost = new SwitchCostModel(policy);
   const signals = new SignalTracker(policy);
@@ -119,9 +119,12 @@ test("Edit thrashing and test failures trigger immediate step-up (with P4b non-G
     nowMs: Date.now(),
   });
 
-  // P5b escalates to Tier 3, then P4b redirects mid-tool-loop switch away from Google to avoid 400 thought_signature error
-  assert.equal(decision.finalModel, "nvidia/mistralai/mistral-large-4-1t-a52b");
-  assert.equal(decision.ruleFired, "P4b_THOUGHT_SIGNATURE_FALLBACK");
+  // P5b escalates to Tier 3. P4b cannot switch into Google mid-tool-loop, and the
+  // only non-Google fallback (NVIDIA) is Tier 2, so policy must reject the call
+  // rather than send it below the Tier 3 floor.
+  assert.equal(decision.finalModel, "google/gemini-3.5-flash-lite");
+  assert.equal(decision.ruleFired, "NO_FLOOR_COMPLIANT_MODEL");
+  assert.equal(decision.rejected, true);
   assert.equal(decision.overridden, true);
 });
 
@@ -335,4 +338,188 @@ test("Level 2 subtask spec excludes parent transcript and TraceLogger outputs va
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+test("Sensitive-path matcher normalizes Windows backslashes (G1)", () => {
+  const signals = new SignalTracker(policy);
+  signals.checkSensitiveText("C:\\repo\\payments\\ledger.ts");
+  const snap = signals.snapshot();
+  assert.equal(snap.sensitivePathLock, true);
+  assert.ok(snap.matchedSensitivePaths.includes("payments/"));
+
+  const authSignals = new SignalTracker(policy);
+  authSignals.checkSensitiveText("AUTH\\LOGIN.PY");
+  assert.equal(authSignals.snapshot().sensitivePathLock, true);
+});
+
+test("P2 provider-health fallback uses a different provider (G3)", () => {
+  const engine = new PolicyEngine(policy);
+  const cost = new SwitchCostModel(policy);
+  const signals = new SignalTracker(policy);
+  signals.observeModelResponse({
+    inputTokens: 1200,
+    cachedTokens: 0,
+    cacheWriteTokens: 0,
+    outputTokens: 10,
+    costUsd: 0.001,
+    latencyMs: 25_000,
+    stopReason: "error",
+  });
+  signals.observeModelResponse({
+    inputTokens: 1200,
+    cachedTokens: 0,
+    cacheWriteTokens: 0,
+    outputTokens: 10,
+    costUsd: 0.001,
+    latencyMs: 25_000,
+    stopReason: "error",
+  });
+
+  const snap = signals.snapshot();
+  assert.ok(snap.consecutiveProviderErrors >= policy.budgets.providerErrorFallbackThreshold);
+  const decision = engine.evaluate({
+    advice: {
+      engineName: "rule-scorer",
+      suggestedModel: "google/gemini-3.5-flash-lite",
+      suggestedEffort: "medium",
+      confidence: 0.7,
+      rationale: "routine",
+    },
+    signals: snap,
+    currentModel: "google/gemini-3.5-flash-lite",
+    currentEffort: "medium",
+    killSwitchActive: false,
+    pinnedModelOverride: null,
+    estimateForTarget: (m, e) => cost.estimate("google/gemini-3.5-flash-lite", "medium", m, e, snap.prefixTokens),
+    nowMs: Date.now(),
+  });
+  assert.equal(decision.ruleFired, "P2_PROVIDER_HEALTH_FALLBACK");
+  assert.notEqual(decision.finalModel, "google/gemini-3.5-flash-lite");
+  assert.ok(!decision.finalModel.startsWith("google/"), "P2 must not fall back to the same provider");
+});
+
+test("P1 hard ceiling never downgrades below an active P5 floor (G4)", () => {
+  const engine = new PolicyEngine(policy);
+  const cost = new SwitchCostModel(policy);
+  const signals = new SignalTracker(policy);
+  signals.observeModelResponse({
+    inputTokens: 0,
+    cachedTokens: 0,
+    cacheWriteTokens: 0,
+    outputTokens: 0,
+    costUsd: 2.0,
+    latencyMs: 100,
+  });
+  signals.observeToolExecution("bash", { command: "npm test" }, "FAILED exit code 1", true);
+  signals.advanceTurn(false);
+  signals.observeToolExecution("bash", { command: "npm test" }, "FAILED exit code 1", true);
+  signals.advanceTurn(false);
+
+  const snap = signals.snapshot();
+  assert.ok(snap.cumulativeCostUsd >= policy.budgets.hardCeilingUsd);
+  assert.equal(snap.consecutiveFailures, 2);
+
+  const decision = engine.evaluate({
+    advice: {
+      engineName: "rule-scorer",
+      suggestedModel: "google/gemini-4-hydrogen",
+      suggestedEffort: "medium",
+      confidence: 0.8,
+      rationale: "frontier",
+    },
+    signals: snap,
+    currentModel: "google/gemini-4-hydrogen",
+    currentEffort: "medium",
+    killSwitchActive: false,
+    pinnedModelOverride: null,
+    estimateForTarget: (m, e) => cost.estimate("google/gemini-4-hydrogen", "medium", m, e, snap.prefixTokens),
+    nowMs: Date.now(),
+  });
+  assert.equal(decision.finalModel, "google/gemini-4-hydrogen");
+  assert.equal(decision.ruleFired, "BUDGET_CEILING_OVERRIDDEN_BY_FLOOR");
+  assert.equal(decision.budgetCeilingHit, true);
+});
+
+test("No allowed model fits an oversized prefix: reject instead of sending (G5)", () => {
+  const engine = new PolicyEngine(policy);
+  const cost = new SwitchCostModel(policy);
+  const signals = new SignalTracker(policy);
+  signals.observePrefixTokens(1_000_000);
+
+  const snap = signals.snapshot();
+  const decision = engine.evaluate({
+    advice: {
+      engineName: "rule-scorer",
+      suggestedModel: "google/gemini-3.5-flash-lite",
+      suggestedEffort: "medium",
+      confidence: 0.6,
+      rationale: "routine",
+    },
+    signals: snap,
+    currentModel: "google/gemini-3.5-flash-lite",
+    currentEffort: "medium",
+    killSwitchActive: false,
+    pinnedModelOverride: null,
+    estimateForTarget: (m, e) => cost.estimate("google/gemini-3.5-flash-lite", "medium", m, e, snap.prefixTokens),
+    nowMs: Date.now(),
+  });
+  assert.equal(decision.rejected, true);
+  assert.equal(decision.ruleFired, "NO_MODEL_FITS_PREFIX");
+  assert.equal(decision.finalModel, "google/gemini-3.5-flash-lite");
+});
+
+test("P4b never sends a sensitive session below Tier 3 (G2)", () => {
+  const engine = new PolicyEngine(policy);
+  const cost = new SwitchCostModel(policy);
+  const signals = new SignalTracker(policy);
+  signals.observePrompt("Edit payments/ledger.ts");
+  signals.observeToolExecution("read", { path: "payments/ledger.ts" }, "contents", false);
+  signals.advanceTurn(false);
+
+  const snap = signals.snapshot();
+  assert.equal(snap.sensitivePathLock, true);
+  assert.equal(snap.hasToolCallsInHistory, true);
+
+  const decision = engine.evaluate({
+    advice: {
+      engineName: "rule-scorer",
+      suggestedModel: "google/gemini-3.5-flash-lite",
+      suggestedEffort: "medium",
+      confidence: 0.7,
+      rationale: "routine",
+    },
+    signals: snap,
+    currentModel: "google/gemini-3.5-flash-lite",
+    currentEffort: "medium",
+    killSwitchActive: false,
+    pinnedModelOverride: null,
+    estimateForTarget: (m, e) => cost.estimate("google/gemini-3.5-flash-lite", "medium", m, e, snap.prefixTokens),
+    nowMs: Date.now(),
+  });
+  assert.equal(decision.rejected, true);
+  assert.equal(decision.ruleFired, "NO_FLOOR_COMPLIANT_MODEL");
+  assert.equal(decision.finalModel, "google/gemini-3.5-flash-lite");
+});
+
+test("Level 2 child loads the policy extension instead of no-extensions (G7)", () => {
+  const spec = {
+    goal: "g",
+    relevantFiles: [],
+    constraints: [],
+    verificationCommand: "",
+    expectedOutput: "o",
+  };
+  const secured = buildSubtaskPiArgs({
+    spec,
+    modelKey: "groq/openai/gpt-oss-20b",
+    effort: "medium",
+    extensionEntry: "/ext/index.ts",
+  });
+  assert.ok(secured.includes("--extension"));
+  assert.ok(secured.includes("/ext/index.ts"));
+  assert.ok(!secured.includes("--no-extensions"));
+
+  const legacy = buildSubtaskPiArgs({ spec, modelKey: "groq/openai/gpt-oss-20b", effort: "medium" });
+  assert.ok(legacy.includes("--no-extensions"));
+  assert.ok(!legacy.includes("--extension"));
 });

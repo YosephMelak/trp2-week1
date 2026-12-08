@@ -156,6 +156,8 @@ export interface PolicyDecision {
   ruleFired: string;
   floorApplied: boolean;
   overridden: boolean;
+  /** True when policy refuses to send the call (no floor-compliant model or no model fits the prefix). */
+  rejected: boolean;
   switched: boolean;
   effortChanged: boolean;
   budgetWarning: boolean;
@@ -196,6 +198,7 @@ export interface DecisionTraceRecord {
     floorApplied: boolean;
     decision: string;
     overridden: boolean;
+    rejected?: boolean;
     reason: string;
   };
   economics: {

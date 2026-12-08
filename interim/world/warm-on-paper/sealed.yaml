@@ -1,7 +1,7 @@
 # SEALED. Upload only to the Sim Hours Author page.
 #
 # Copperline cause: cache-state 1.0.1 reuses its last usage reading instead of pulling Gemini, so
-# the switch-cost model keeps isCacheWarm=true through compactions and effort changes. The P7
+# the switch-cost model keeps isCacheWarm=true through compactions and effort changes. The P7a/P7b
 # warm-cache gate then prices switches and effort changes as if the next call reads from cache;
 # the next call actually pays full input (observed: cacheRead 4,819 -> 0 on medium -> high).
 faults:

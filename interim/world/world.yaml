@@ -11,7 +11,7 @@
 # any floor-tagged turn that reaches the cheap lane. cache-state pulls prompt-cache usage from
 # Gemini so the switch-cost model knows whether a cache is warm. Every decision is written to the
 # decision-records log; the cost board reads both lanes and both providers.
-id: software/copperline-agent
+id: copperline-agent
 version: 1.0.0
 title: Copperline agent platform
 description: >-

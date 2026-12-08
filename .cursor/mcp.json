@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "swan": { "url": "https://swan.10academy.org/api/mcp/author" }
+  }
+}

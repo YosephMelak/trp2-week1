@@ -7,7 +7,7 @@
 # Nothing here names the answer; the cause and its proof are in sealed.yaml.
 id: payments-on-the-cheap-lane
 version: 1.0.0
-world: {id: software/copperline-agent, version: 1.0.0}
+world: {id: copperline-agent, version: 1.0.0}
 title: Payments turns on the cheap model
 clock_origin: "2026-12-09T09:00:00Z"
 brief:
@@ -168,9 +168,9 @@ evidence:
       name: static.lines
       params:
         lines:
-          - "t=14 call  groq/openai/gpt-oss-20b  effort=low   rule=P6 step-down (clean streak 3)  stay=0.0019 switch=0.0008"
-          - "t=13 sub   groq/openai/gpt-oss-20b  effort=low   rule=subtask-default  spec=refund-ledger-check"
-          - "t=12 call  google/gemini-4-hydrogen effort=med   rule=P3 floor  path=payments/refunds/ledger.ts"
+          - "[route] t=14 (call) -> groq/openai/gpt-oss-20b:low | rule=P6_STEP_DOWN_APPROVED | stay=$0.0019 switch=$0.0008"
+          - "[route] t=13 (subtask) -> groq/openai/gpt-oss-20b:low | rule=P0_ENGINE_ADVICE_ACCEPTED | stay=$0.0008 switch=$0.0008 | spec=refund-ledger-check"
+          - "[route] t=12 (call) -> google/gemini-4-hydrogen:medium | rule=P3_SENSITIVE_PATH_FLOOR | stay=$0.0006 switch=$0.0006 | path=payments/refunds/ledger.ts"
         note: Newest first. The session touched payments/refunds/ at turn 12.
   - id: ev-gate-state
     component_id: policy-floor

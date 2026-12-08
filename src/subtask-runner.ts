@@ -37,6 +37,31 @@ export function buildSubtaskPrompt(spec: SubtaskSpec): string {
   ].join("\n");
 }
 
+/** Build the child `pi` argv. A policy extension is loaded so the child cannot bypass a floor. */
+export function buildSubtaskPiArgs(params: {
+  spec: SubtaskSpec;
+  modelKey: string;
+  effort: string;
+  extensionEntry?: string;
+}): string[] {
+  const slashIdx = params.modelKey.indexOf("/");
+  const provider = slashIdx > 0 ? params.modelKey.slice(0, slashIdx) : "";
+  const modelId = slashIdx > 0 ? params.modelKey.slice(slashIdx + 1) : params.modelKey;
+  return [
+    "--mode",
+    "json",
+    "-p",
+    "--no-session",
+    ...(params.extensionEntry ? ["--extension", params.extensionEntry] : ["--no-extensions"]),
+    ...(provider ? ["--provider", provider] : []),
+    "--model",
+    modelId,
+    "--thinking",
+    params.effort,
+    buildSubtaskPrompt(params.spec),
+  ];
+}
+
 function getPiBinaryInvocation(args: string[]): { command: string; args: string[] } {
   const currentScript = process.argv[1];
   const isBunVirtual =
@@ -58,36 +83,31 @@ export async function runIsolatedSubtask(params: {
   effort: string;
   cwd: string;
   policy: PolicyConfig;
+  /** Entry module of the router extension; when set the child enforces floors itself. */
+  extensionEntry?: string;
+  /** Resolved policy JSON path handed to the child extension. */
+  policyPath?: string;
   signal?: AbortSignal;
 }): Promise<SubtaskExecutionResult> {
-  const { spec, modelKey, effort, cwd, policy, signal } = params;
-  const slashIdx = modelKey.indexOf("/");
-  const provider = slashIdx > 0 ? modelKey.slice(0, slashIdx) : "";
-  const modelId = slashIdx > 0 ? modelKey.slice(slashIdx + 1) : modelKey;
-
-  const prompt = buildSubtaskPrompt(spec);
-  const args = [
-    "--mode",
-    "json",
-    "-p",
-    "--no-session",
-    "--no-extensions",
-    ...(provider ? ["--provider", provider] : []),
-    "--model",
-    modelId,
-    "--thinking",
-    effort,
-    prompt,
-  ];
+  const { spec, modelKey, effort, cwd, policy, extensionEntry, policyPath, signal } = params;
+  const args = buildSubtaskPiArgs({ spec, modelKey, effort, extensionEntry });
 
   const start = Date.now();
   const inv = getPiBinaryInvocation(args);
+
+  // The child inherits the provider keys but gets its own trace/receipt ids so
+  // parent and child decision logs do not collide.
+  const childEnv: NodeJS.ProcessEnv = { ...process.env, COPPERLINE_ROUTER_CHILD: "1" };
+  if (policyPath) childEnv.COPPERLINE_POLICY_PATH = policyPath;
+  childEnv.COPPERLINE_TASK_ID = `${process.env.COPPERLINE_TASK_ID ?? "subtask"}__child`;
+  childEnv.COPPERLINE_RUN_ID = `${process.env.COPPERLINE_RUN_ID ?? "subtask"}__child-${Date.now()}`;
 
   return await new Promise<SubtaskExecutionResult>((resolve) => {
     const proc = spawn(inv.command, inv.args, {
       cwd,
       shell: false,
       stdio: ["ignore", "pipe", "pipe"],
+      env: childEnv,
     });
 
     let buffer = "";

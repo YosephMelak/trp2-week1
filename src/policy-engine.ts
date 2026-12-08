@@ -43,7 +43,7 @@ export class PolicyEngine {
     prefixTokens: number,
     preferCheapestWithinConstraints: boolean,
     includeFallback = false,
-  ): string {
+  ): string | null {
     const candidates = Object.entries(this.policy.models)
       .filter(([, cfg]) => (includeFallback || cfg.primaryPool) && cfg.tier >= minTier && cfg.maxPrefixTokens >= prefixTokens)
       .sort((a, b) =>
@@ -51,13 +51,12 @@ export class PolicyEngine {
           ? a[1].tier - b[1].tier || a[1].pricesPer1M.input - b[1].pricesPer1M.input
           : b[1].tier - a[1].tier,
       );
-    if (candidates.length > 0) return candidates[0][0];
+    // Never fall back to a model that violates the floor or the prefix cap.
+    return candidates.length > 0 ? candidates[0][0] : null;
+  }
 
-    // Fallback to any model fitting prefixTokens if no primaryPool model matched
-    const anyFitting = Object.entries(this.policy.models)
-      .filter(([, cfg]) => cfg.maxPrefixTokens >= prefixTokens)
-      .sort((a, b) => b[1].tier - a[1].tier);
-    return anyFitting[0]?.[0] ?? this.policy.routing.defaultPinnedModel;
+  private anyModelFitsPrefix(prefixTokens: number): boolean {
+    return Object.values(this.policy.models).some((cfg) => cfg.maxPrefixTokens >= prefixTokens);
   }
 
   private maxEffort(modelKey: string, a: EffortLevel, b: EffortLevel): EffortLevel {
@@ -108,6 +107,7 @@ export class PolicyEngine {
         ruleFired: "P8_KILL_SWITCH_PINNED",
         floorApplied: true,
         overridden: target !== adviceModelKey || eff !== adviceEffort,
+        rejected: false,
         switched: target !== currentModel,
         effortChanged: eff !== currentEffort,
         budgetWarning,
@@ -164,7 +164,28 @@ export class PolicyEngine {
     // Enforce floor against engine advice (Security invariant P0)
     if (adviceCfg.tier < minTier || signals.prefixTokens > adviceCfg.maxPrefixTokens) {
       const reasonPrefix = signals.prefixTokens > adviceCfg.maxPrefixTokens;
-      candidateModel = this.pickModelForTier(minTier, signals.prefixTokens, !signals.sensitivePathLock);
+      const picked = this.pickModelForTier(minTier, signals.prefixTokens, !signals.sensitivePathLock);
+      if (!picked) {
+        const eff = this.clampEffort(currentModel, currentEffort);
+        const fits = this.anyModelFitsPrefix(signals.prefixTokens);
+        return {
+          finalModel: currentModel,
+          finalEffort: eff,
+          ruleFired: fits ? "NO_FLOOR_COMPLIANT_MODEL" : "NO_MODEL_FITS_PREFIX",
+          floorApplied: true,
+          overridden: true,
+          rejected: true,
+          switched: false,
+          effortChanged: false,
+          budgetWarning,
+          budgetCeilingHit,
+          reason: fits
+            ? `No allowed model satisfies the active Tier ${minTier} floor within the ${signals.prefixTokens}-token prefix cap.`
+            : `No allowed model fits a ${signals.prefixTokens}-token prefix; policy refuses to send it.`,
+          economics: estimateForTarget(currentModel, eff),
+        };
+      }
+      candidateModel = picked;
       candidateEffort = this.clampEffort(candidateModel, adviceEffort);
       overridden = true;
       if (reasonPrefix && ruleFired === "P0_ENGINE_ADVICE_ACCEPTED") {
@@ -178,53 +199,74 @@ export class PolicyEngine {
       if (candidateEffort !== adviceEffort) overridden = true;
     }
 
-    // 4. P1: Hard Cost Ceiling (only if sensitivePathLock === false)
-    if (budgetCeilingHit && !signals.sensitivePathLock) {
-      const cheapestFitting = this.pickModelForTier(1, signals.prefixTokens, true);
-      if (this.policy.models[cheapestFitting].tier < this.policy.models[candidateModel].tier) {
-        candidateModel = cheapestFitting;
-        candidateEffort = this.policy.models[cheapestFitting].defaultEffort;
-        ruleFired = "P1_HARD_COST_CEILING";
-        overridden = true;
-        reasons.push(`Cumulative cost $${signals.cumulativeCostUsd.toFixed(4)} >= hard ceiling $${this.policy.budgets.hardCeilingUsd}`);
+    // 4. P1: Hard Cost Ceiling (never lowers an active P0/P3/P5 floor)
+    if (budgetCeilingHit) {
+      if (minTier > 1 || signals.sensitivePathLock) {
+        ruleFired = "BUDGET_CEILING_OVERRIDDEN_BY_FLOOR";
+        reasons.push(
+          `Hard ceiling $${this.policy.budgets.hardCeilingUsd} reached but Tier ${minTier} floor is active; floor-compliant ${candidateModel} retained.`,
+        );
+      } else {
+        const cheapestFitting = this.pickModelForTier(minTier, signals.prefixTokens, true);
+        if (cheapestFitting && this.policy.models[cheapestFitting].tier < this.policy.models[candidateModel].tier) {
+          candidateModel = cheapestFitting;
+          candidateEffort = this.policy.models[cheapestFitting].defaultEffort;
+          ruleFired = "P1_HARD_COST_CEILING";
+          overridden = true;
+          reasons.push(`Cumulative cost $${signals.cumulativeCostUsd.toFixed(4)} >= hard ceiling $${this.policy.budgets.hardCeilingUsd}`);
+        }
       }
     } else if (budgetWarning && !signals.sensitivePathLock && minTier < 3) {
       // Soft ceiling: prefer tier <= 2 when no Tier 3 signal requires frontier
       const candidateCfg = this.policy.models[candidateModel];
       if (candidateCfg.tier > 2) {
-        candidateModel = this.pickModelForTier(2, signals.prefixTokens, true);
-        candidateEffort = this.policy.models[candidateModel].defaultEffort;
-        ruleFired = "P1_SOFT_COST_CEILING";
-        overridden = true;
-        reasons.push(`Soft ceiling $${this.policy.budgets.softCeilingUsd} reached`);
+        const softPick = this.pickModelForTier(Math.max(minTier, 2) as 1 | 2 | 3, signals.prefixTokens, true);
+        if (softPick) {
+          candidateModel = softPick;
+          candidateEffort = this.policy.models[softPick].defaultEffort;
+          ruleFired = "P1_SOFT_COST_CEILING";
+          overridden = true;
+          reasons.push(`Soft ceiling $${this.policy.budgets.softCeilingUsd} reached`);
+        }
       }
     }
 
-    // 5. P2: Provider-Health / Latency Fallback (respects sensitive floor)
+    // 5. P2: Provider-Health / Latency Fallback (different provider, respects floor)
     const providerUnhealthy =
       signals.consecutiveProviderErrors >= this.policy.budgets.providerErrorFallbackThreshold ||
       (signals.lastCallLatencyMs !== null && signals.lastCallLatencyMs > this.policy.budgets.slowCallThresholdMs);
     if (providerUnhealthy && candidateModel === currentModel) {
       if (signals.sensitivePathLock && this.policy.budgets.errorFallbackRespectsSensitiveFloor) {
-        reasons.push("Provider slow/errored, but P3 sensitive lock prevents Tier 2 fallback");
+        reasons.push("Provider slow/errored, but P3 sensitive lock prevents fallback");
       } else {
-        const healthyFallback = Object.entries(this.policy.models).find(
-          ([key, cfg]) => key !== currentModel && cfg.tier >= 2 && cfg.maxPrefixTokens >= signals.prefixTokens,
-        );
+        const healthyFallback = Object.entries(this.policy.models)
+          .filter(
+            ([key, cfg]) =>
+              key !== currentModel &&
+              cfg.provider !== curCfg.provider &&
+              cfg.tier >= minTier &&
+              cfg.maxPrefixTokens >= signals.prefixTokens,
+          )
+          .sort((a, b) => a[1].tier - b[1].tier || a[1].pricesPer1M.input - b[1].pricesPer1M.input)[0];
         if (healthyFallback) {
           candidateModel = healthyFallback[0];
           candidateEffort = healthyFallback[1].defaultEffort;
           ruleFired = "P2_PROVIDER_HEALTH_FALLBACK";
           overridden = true;
           reasons.push(`Provider health fallback triggered (errors=${signals.consecutiveProviderErrors}, latencyMs=${signals.lastCallLatencyMs})`);
+        } else {
+          reasons.push(
+            `Provider slow/errored but no different-provider model meets Tier ${minTier} and prefix ${signals.prefixTokens}; holding.`,
+          );
         }
       }
     }
 
     // 5b. P4b: Context-Integrity (thought_signature) Compatibility Guardrail
     // In Pi 1.8.0, switching INTO any google/* model mid-tool-loop fails with HTTP 400
-    // because Pi strips thoughtSignature across model changes. Route to OpenAI-compatible
-    // escalation (nvidia/mistralai/mistral-large-4-1t-a52b) or stay on currentModel instead.
+    // because Pi strips thoughtSignature across model changes. Never lower a floor:
+    // hold only when the current model already satisfies it, otherwise reject rather
+    // than route to a sub-floor non-Google fallback.
     if (
       signals.hasToolCallsInHistory &&
       candidateModel !== currentModel &&
@@ -232,28 +274,49 @@ export class PolicyEngine {
     ) {
       const curFitsPrefixNow = signals.prefixTokens <= curCfg.maxPrefixTokens;
       const curMeetsTierNow = curCfg.tier >= minTier;
+      const safeNonGoogle = Object.entries(this.policy.models)
+        .filter(
+          ([key, cfg]) =>
+            !key.startsWith("google/") &&
+            cfg.maxPrefixTokens >= signals.prefixTokens &&
+            cfg.tier >= minTier,
+        )
+        .sort((a, b) => b[1].tier - a[1].tier || a[1].pricesPer1M.input - b[1].pricesPer1M.input)[0];
+
       if (curFitsPrefixNow && curMeetsTierNow && !providerUnhealthy) {
         candidateModel = currentModel;
         candidateEffort = currentEffort;
         ruleFired = "P4b_THOUGHT_SIGNATURE_HOLD";
         overridden = true;
-        reasons.push("Blocked mid-tool-loop switch into Google Gemini (thought_signature stripped on model change)");
+        reasons.push("Blocked mid-tool-loop switch into Google Gemini (thought_signature stripped on model change); holding floor-compliant current model.");
+      } else if (safeNonGoogle) {
+        candidateModel = safeNonGoogle[0];
+        candidateEffort = safeNonGoogle[1].defaultEffort;
+        ruleFired = "P4b_THOUGHT_SIGNATURE_FALLBACK";
+        overridden = true;
+        reasons.push(`Avoided Google mid-tool-loop thought_signature error; routed to floor-compliant non-Google ${candidateModel}.`);
+      } else if (curFitsPrefixNow && curMeetsTierNow) {
+        candidateModel = currentModel;
+        candidateEffort = currentEffort;
+        ruleFired = "P4b_THOUGHT_SIGNATURE_HOLD";
+        overridden = true;
+        reasons.push("Provider unhealthy and no floor-compliant non-Google fallback; holding current model and requesting a context reset.");
       } else {
-        const safeNonGoogle = Object.entries(this.policy.models)
-          .filter(
-            ([key, cfg]) =>
-              !key.startsWith("google/") &&
-              cfg.maxPrefixTokens >= signals.prefixTokens &&
-              cfg.tier >= Math.min(2, minTier),
-          )
-          .sort((a, b) => b[1].tier - a[1].tier)[0];
-        if (safeNonGoogle) {
-          candidateModel = safeNonGoogle[0];
-          candidateEffort = safeNonGoogle[1].defaultEffort;
-          ruleFired = "P4b_THOUGHT_SIGNATURE_FALLBACK";
-          overridden = true;
-          reasons.push(`Avoided Google mid-tool-loop thought_signature error; routed to ${candidateModel}`);
-        }
+        const eff = this.clampEffort(currentModel, currentEffort);
+        return {
+          finalModel: currentModel,
+          finalEffort: eff,
+          ruleFired: "NO_FLOOR_COMPLIANT_MODEL",
+          floorApplied: true,
+          overridden: true,
+          rejected: true,
+          switched: false,
+          effortChanged: false,
+          budgetWarning,
+          budgetCeilingHit,
+          reason: `Mid-tool-loop switch cannot enter Google and no non-Google model meets Tier ${minTier}; policy rejects the call.`,
+          economics: estimateForTarget(currentModel, eff),
+        };
       }
     }
 
@@ -325,6 +388,7 @@ export class PolicyEngine {
       ruleFired,
       floorApplied,
       overridden,
+      rejected: false,
       switched: candidateModel !== currentModel,
       effortChanged: candidateEffort !== currentEffort,
       budgetWarning,

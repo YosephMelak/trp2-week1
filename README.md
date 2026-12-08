@@ -2,7 +2,7 @@
 
 **TRP2 Week 1:** A cache-aware, policy-governed model routing plugin for `@earendil-works/pi-coding-agent` (`1.8.0`), evaluated on `SWE-rebench` via `harbor` (`0.28.0`).
 
-> **Status:** Phase 0 exit gate passed with real artifacts ([`runs/phase0/README.md`](runs/phase0/README.md)). Phase 1 policy/architecture gate is locked on paper: `POLICY.md` v`1.0.0`, `policy/copperline-policy.json`, `DESIGN.md` (≤ 2 pages), and `test/policy-parity.test.ts` (`5/5`). Phase 2 MVP code exists and unit tests pass (`9/9`), but a saved Docker/Harbor `RoutedPi` run is still open; known gaps are disclosed in [`KNOWN_GAPS.md`](KNOWN_GAPS.md). The held-out `A`/`B`/`Best` sweep is Phase 5.
+> **Status:** Phase 0 exit gate passed with real artifacts ([`runs/phase0/README.md`](runs/phase0/README.md)). Phase 1 policy/architecture gate is locked on paper: `POLICY.md` v`1.0.0`, `policy/copperline-policy.json`, `DESIGN.md` (≤ 2 pages), and `test/policy-parity.test.ts` (`5/5`). Phase 2 exit gate is closed: unit tests pass (`20/20`) and a real Docker/Harbor `RoutedPi` run is saved at [`runs/phase2/routed-smoke-phase2/`](runs/phase2/routed-smoke-phase2/result.json) (`1/1`, reward `1.0`, `0` exceptions). Residual gaps are disclosed in [`KNOWN_GAPS.md`](KNOWN_GAPS.md); the held-out `A`/`B`/`Best` sweep is Phase 5.
 
 ---
 
@@ -50,6 +50,7 @@ node --experimental-strip-types --test test/router.test.ts test/policy-parity.te
 - `scripts/` — Install, Harbor runner, results aggregator (`aggregate-results.py`), Brier scorer (`brier-score.py`), and Sim Hours precheck
 - `interim/` — Sim Hours world, scenarios, `ADMISSION.md`, and `SOURCES.md` (Phase 3)
 - `runs/phase0/` — Real Phase 0 evidence: pinned-image probes, Harbor smoke run, lint output, and the evidence index
+- `runs/phase2/` — Real Phase 2 `RoutedPi` Harbor smoke: `1/1`, reward `1.0`, router JSONL trace + receipt
 - `runs/` & `traces/` — Harbor evaluation runs (`A`, `B`, `Best`) and JSONL decision traces (Phase 5)
 - `docker/pi-sandbox.Dockerfile`, `requirements.txt`, `requirements.lock.txt` — Reproducible sandbox image and Python environment
 

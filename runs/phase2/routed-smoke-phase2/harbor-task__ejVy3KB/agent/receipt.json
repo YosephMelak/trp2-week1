@@ -1,0 +1,31 @@
+{
+  "taskId": "harbor-task__ejVy3KB",
+  "runId": "harbor-task__ejVy3KB",
+  "policyVersion": "1.0.0",
+  "engineName": "rule-scorer",
+  "totalCalls": 2,
+  "subtaskCalls": 0,
+  "switches": 1,
+  "compactions": 0,
+  "modelMix": {
+    "groq/openai/gpt-oss-20b": {
+      "calls": 2,
+      "costUsd": 0.000455,
+      "inputTokens": 2578,
+      "cachedTokens": 0,
+      "outputTokens": 44
+    }
+  },
+  "totals": {
+    "cachedInputTokens": 0,
+    "uncachedInputTokens": 2578,
+    "cacheWriteTokens": 0,
+    "outputTokens": 44,
+    "cacheHitRate": 0,
+    "actualCostUsd": 0.000455,
+    "estimatedConfigACostUsd": 0.004197,
+    "estimatedSavingsUsd": 0.003742,
+    "estimatedCostNote": "ESTIMATE ONLY: Assumes Config A (google/gemini-4-hydrogen) processed the same token volume with 70% implicit cache hit after turn 1."
+  },
+  "outcome": "pass"
+}
