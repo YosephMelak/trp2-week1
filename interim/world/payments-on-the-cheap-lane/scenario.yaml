@@ -6,8 +6,8 @@
 #
 # Nothing here names the answer; the cause and its proof are in sealed.yaml.
 id: payments-on-the-cheap-lane
-version: 1.0.0
-world: {id: copperline-agent, version: 1.0.0}
+version: 1.0.1
+world: {id: software/copperline-agent, version: 1.0.0}
 title: Payments turns on the cheap model
 clock_origin: "2026-12-09T09:00:00Z"
 brief:
@@ -172,6 +172,19 @@ evidence:
           - "[route] t=13 (subtask) -> groq/openai/gpt-oss-20b:low | rule=P0_ENGINE_ADVICE_ACCEPTED | stay=$0.0008 switch=$0.0008 | spec=refund-ledger-check"
           - "[route] t=12 (call) -> google/gemini-4-hydrogen:medium | rule=P3_SENSITIVE_PATH_FLOOR | stay=$0.0006 switch=$0.0006 | path=payments/refunds/ledger.ts"
         note: Newest first. The session touched payments/refunds/ at turn 12.
+  - id: ev-decision-records
+    component_id: decision-records
+    kind: log
+    title: Decision records, payments session 8b1c (sample)
+    available_from: {t_virtual_ms: 14400000}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "{\"taskId\":\"pay-refund-8b1c\",\"turnIndex\":14,\"level\":\"call\",\"engine\":{\"name\":\"rule-scorer\",\"suggestedModel\":\"groq/openai/gpt-oss-20b\",\"suggestedEffort\":\"low\"},\"policy\":{\"ruleFired\":\"P6_STEP_DOWN_APPROVED\",\"floorApplied\":false},\"sourceTag\":\"manual\",\"actualUsage\":{\"model\":\"groq/openai/gpt-oss-20b\",\"inputTokens\":2410,\"cachedInputTokens\":1024,\"outputTokens\":188,\"costUsd\":0.0004}}"
+          - "{\"taskId\":\"pay-refund-8b1c\",\"turnIndex\":13,\"level\":\"subtask\",\"spec\":\"refund-ledger-check\",\"engine\":{\"name\":\"rule-scorer\",\"suggestedModel\":\"groq/openai/gpt-oss-20b\",\"suggestedEffort\":\"low\"},\"policy\":{\"ruleFired\":\"P0_ENGINE_ADVICE_ACCEPTED\",\"floorApplied\":false},\"sourceTag\":\"manual\",\"actualUsage\":{\"model\":\"groq/openai/gpt-oss-20b\",\"inputTokens\":2180,\"cachedInputTokens\":1024,\"outputTokens\":194,\"costUsd\":0.0004}}"
+          - "{\"taskId\":\"pay-refund-8b1c\",\"turnIndex\":12,\"level\":\"call\",\"engine\":{\"name\":\"rule-scorer\",\"suggestedModel\":\"google/gemini-4-hydrogen\",\"suggestedEffort\":\"medium\"},\"policy\":{\"ruleFired\":\"P3_SENSITIVE_PATH_FLOOR\",\"floorApplied\":true},\"sourceTag\":\"floor\",\"actualUsage\":{\"model\":\"google/gemini-4-hydrogen\",\"inputTokens\":4910,\"cachedInputTokens\":4096,\"outputTokens\":312,\"costUsd\":0.0031}}"
+        note: Newest first. Turn 13 and 14 left the router tagged sourceTag=manual instead of floor after the 12:00 release.
   - id: ev-gate-state
     component_id: policy-floor
     kind: log

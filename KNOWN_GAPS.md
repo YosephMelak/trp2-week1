@@ -27,7 +27,8 @@ The Phase 1 exit gate locked the policy and interfaces on paper. The Phase 2 cod
 ## 3. Phase 2/3 status gaps
 
 - The Phase 2 checklist previously named `e2e-subtask-1` and `phase2-routed-smoke-v3` as saved evidence; those runs do not exist and remain retracted. A real Docker/Harbor `RoutedPi` run now exists at `runs/phase2/routed-smoke-phase2/` (`1/1`, reward `1.0`, `0` exceptions) and local tests pass `20/20`. A live `routed_subtask` child run is still not saved (G7 residual).
-- `interim/ADMISSION.md` is a placeholder until the automatic Admission check is actually run. The Sim Hours precheck (`0 errors / 0 warnings`) is not the same as Admission.
+- Sim Hours Admission has been run on the project card across two attempts (`interim/ADMISSION.md`): Attempt 1 (`2026-12-08`/`2026-12-09`, `56/100`) and Attempt 2 (`2026-12-09`, `60/100 · final`, all 4 scenarios `admitted` at `realism 60, sealed_half 60` after fixing `payments-on-the-cheap-lane` `v1.0.1` and adding `kb-sources` + 3-milestone trails). The card shows verdicts only, not report hashes. The world simplifies reality in the ways listed in `interim/SOURCES.md`.
+- **Missing live Copperline solver plays (`interim/PLAYS.md`):** After clearing an older blocking `11/24/2026` `Read the slide graph` run (`01a20bb4-5ec1-7012-99b0-5550dcc2d5de`), `software/copperline-agent` remains a `draft` project world (`Your draft, read-only` modals with no Play button on `/practice/play`, and `My agents` only targets published practice/assigned scenarios). `/practice/runs` shows 0 Copperline runs, and Sim Hours Attempt 2's AI grader noted `"no player play signals are supplied"`. Live human/baseline debrief scores are therefore missing and honestly marked unavailable in `interim/PLAYS.md`.
 - No held-out results exist yet; `HELDOUT.md` is awaiting the shared list. `RESULTS.md` and `FAILURES.md` are therefore empty of performance numbers.
 
 ## 4. Tuning and evaluation risks

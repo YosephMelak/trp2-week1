@@ -1,6 +1,6 @@
 # Interim sources (`interim/SOURCES.md`)
 
-Each mechanism in our Sim Hours world `copperline-agent` ([world.yaml](world/world.yaml)) and its four scenarios, with where it is documented (source alias from [TRP2 Week 1.md](../TRP2%20Week%201.md)) or where we observed it ourselves.
+Each mechanism in our Sim Hours world `software/copperline-agent` ([world.yaml](world/world.yaml)) and its four scenarios, with where it is documented (source alias from [TRP2 Week 1.md](../TRP2%20Week%201.md)) or where we observed it ourselves.
 
 Sim Hours has no "model router" or "prompt cache" component kind. Each scenario therefore uses the closest catalog fault mechanism that has a simulation driver, so Admission can compute the symptom. The table gives the Copperline mechanism and the catalog stand-in side by side.
 
@@ -50,5 +50,6 @@ These probes were run in `pi-sandbox:1.8.0` (Pi `1.8.0`), as recorded in [`runs/
 - In `cheap-lane-429s`, Groq's limit is counted in calls a minute. Real Groq counts tokens a minute.
 - In `warm-on-paper`, the decision records show an effort change priced as if the cache were warm (`stay` equals `switch`). Our real plugin prices an effort change on Gemini as a cache rebuild (`effortChangeResetsCache` in `src/switch-cost.ts`), and rule `P7b_EFFORT_CACHE_GATE_HOLD` holds it when it does not pay. In the scenario this only happens because the world's `cache-state` component serves a stale reading.
 - In `payments-on-the-cheap-lane`, the sub-task turns lose their floor tag in a release. In our real plugin, a sub-task's floor comes from the spec text and the parent's lock, and the gap that once made it fail (`G7`) is fixed.
+- On the diagram `pi-runtime` sits only on the frontier path (`router -> pi-runtime -> frontier-lane`). In real Pi, every call on either lane has its history serialised by Pi. It is drawn on one path so that the schema writer feeds the lane whose reader the `missing-thought-signature` fault pins; the cheap path (`router -> cheap-lane`) leaves Pi out of the picture.
 - The world has two of the four pool models (`gpt-oss-20b` and `gemini-4-hydrogen`). `gemini-3.5-flash-lite` and the NVIDIA fallback are left out. The Level 2 sub-task runner appears only inside the scenarios, not as its own component.
 - Pi's `before_provider_request` and compaction are shown as quirks on the `pi-runtime` card, and one `warm-on-paper` decision-record line shows a compaction. That line is written by hand: we did not force a live compaction in Phase 0, so no compaction was observed.

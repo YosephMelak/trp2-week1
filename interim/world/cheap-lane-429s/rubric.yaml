@@ -13,10 +13,12 @@ oracle_trajectory:
   - {tool: read_evidence, args: {evidence_id: ev-groq-calls}}
   - {tool: read_evidence, args: {evidence_id: ev-picheap-health}}
   - {tool: read_evidence, args: {evidence_id: ev-picheap-log}}
+  - {tool: read_evidence, args: {evidence_id: ev-decision-records}}
   - {tool: ask_person, args: {persona_id: lena, question: "How is the cheap lane's limiter shared across processes?"}}
   - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-groq-limits}}
   - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-picheap-health}}
   - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-cheap-dead}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-decision-records}}
   - tool: submit_finding
     args:
       finding_id: finding-1

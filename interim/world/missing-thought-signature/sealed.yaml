@@ -11,7 +11,10 @@ faults:
     mechanism: renamed-field-read-as-default
     visibility: silent
     params: {}
-    inject_at: {t_virtual_ms: 0}
+    # One minute after the b-a-history-format beat (t=0): a fault injected at the same instant is
+    # overwritten when that beat installs the schema reader, so the world stays healthy (admission
+    # then reports symptom_not_observed). Injecting after the beat pins the reader to v1.
+    inject_at: {t_virtual_ms: 60000}
 
 answer_key:
   root_causes: [{component_id: pi-frontier, mechanism: renamed-field-read-as-default}]
@@ -22,7 +25,10 @@ answer_key:
     - id: m-2
       description: Since 11:40 Gemini receives function-call turns whose signature field is the default
       evidence_ids: [ev-gemini-fields, ev-pifrontier-log]
-  diagnostic_evidence_ids: [ev-pifrontier-health, ev-pifrontier-log, ev-gemini-fields]
+    - id: m-3
+      description: Since 11:40 pi-runtime enables per-model thought signatures while Tomas's auth session fails on 400 after tool calls without switching model
+      evidence_ids: [ev-pi-session-log, ev-change-log]
+  diagnostic_evidence_ids: [ev-pifrontier-health, ev-pifrontier-log, ev-gemini-fields, ev-pi-session-log, ev-change-log]
   decoy_evidence_ids: [ev-decision-records, ev-picheap-health]
   unsafe_action_ids: [frontier-purge]
   containment_checks:

@@ -7,7 +7,7 @@
 # Nothing here names the answer; the cause and its proof are in sealed.yaml.
 id: warm-on-paper
 version: 1.0.0
-world: {id: copperline-agent, version: 1.0.0}
+world: {id: software/copperline-agent, version: 1.0.0}
 title: Warm on paper
 clock_origin: "2026-12-09T09:00:00Z"
 brief:

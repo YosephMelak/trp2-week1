@@ -8,7 +8,7 @@ interface ClassifierResponse {
 }
 
 /**
- * Engine 2 (Hosted Decision Engine): Calls a fast hosted classifier model (Groq/Gemini/Jev)
+ * Engine 2 (Hosted Decision Engine): Calls a fast hosted classifier model (Groq, else Gemini; not Jev)
  * with a concise session feature summary and returns raw model/effort advice.
  * Completely unaware of policy floors or cache economics; falls back safely on network timeout.
  */

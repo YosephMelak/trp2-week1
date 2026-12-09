@@ -2,7 +2,7 @@
 
 **Frozen at the interim commit.** Each probability is that the scenario happens in our own runs this week (Phase 4 tuning and the Phase 5 held-out `A`, `B`, `Best` runs), scored at the final against `FAILURES.md` with a Brier score (Brier 1950). "Happens" means the named trace pattern below appears in at least one run's decision records or provider usage under `runs/` or `traces/`.
 
-The four scenarios are in [interim/world/](interim/world/) on the world `copperline-agent`. Sources for every mechanism are in [interim/SOURCES.md](interim/SOURCES.md).
+The four scenarios are in [interim/world/](interim/world/) on the world `software/copperline-agent`. Sources for every mechanism are in [interim/SOURCES.md](interim/SOURCES.md).
 
 | Scenario | Cause | Probability |
 | :--- | :--- | :---: |

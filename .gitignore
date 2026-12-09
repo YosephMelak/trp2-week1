@@ -22,3 +22,6 @@ RESULTS.generated.md
 # OS / Editor noise
 .DS_Store
 Thumbs.db
+
+# Private interview study notes (describe sealed scenario halves)
+INTERVIEW_PREP.md

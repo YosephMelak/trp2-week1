@@ -25,7 +25,7 @@
 
 **Source basis:** [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) Steps 1.1–1.3; [IMPLEMENTATION_CHECKLIST.md](IMPLEMENTATION_CHECKLIST.md) Phase 1; [TRP2 Week 1.md](TRP2%20Week%201.md) Requirements 1 and 9 plus the model-pool and held-out rules; [project description.md](project%20description.md) §5–6; [TRP2 Curriculum_ The Gym.md](TRP2%20Curriculum_%20The%20Gym.md) Specify/Constrain and the `spec-anchored` definition.
 
-- [x] **Step 1.1 — Repository Structure:** Created the source-required root docs (`README.md`, `DESIGN.md`, `POLICY.md`, `HELDOUT.md`, `PREDICTIONS.md`, `RESULTS.md`, `FAILURES.md`, `CLAIMS.md`, `KNOWN_GAPS.md`, `MEMO.md`) and folders (`src/`, `policy/`, `interim/`, `interim/world/`, `runs/`, `traces/`, `scripts/`, `test/`). `HELDOUT.md`, `RESULTS.md`, `FAILURES.md`, `CLAIMS.md`, `KNOWN_GAPS.md`, `MEMO.md`, and `interim/ADMISSION.md` are honest placeholders where the required run/Admission data does not exist yet; none invents results. `git` is initialized and `.gitignore` protects `.env`.
+- [x] **Step 1.1 — Repository Structure:** Created the source-required root docs (`README.md`, `DESIGN.md`, `POLICY.md`, `HELDOUT.md`, `PREDICTIONS.md`, `RESULTS.md`, `FAILURES.md`, `CLAIMS.md`, `KNOWN_GAPS.md`, `MEMO.md`) and folders (`src/`, `policy/`, `interim/`, `interim/world/`, `runs/`, `traces/`, `scripts/`, `test/`). `HELDOUT.md`, `RESULTS.md`, `FAILURES.md`, `CLAIMS.md`, `KNOWN_GAPS.md`, and `MEMO.md` are honest placeholders where the required run data does not exist yet; none invents results. (`interim/ADMISSION.md` was a placeholder here and now holds the real Admission result.) `git` is initialized and `.gitignore` protects `.env`.
 - [x] **Step 1.1 — Scripts:** Present: `scripts/install-pi-plugin.ps1`/`.sh`, `scripts/run-harbor.ps1`/`.sh`, `scripts/harbor_smoke_pi.py`, `scripts/harbor_routed_pi.py`, `scripts/simhours-precheck.py`, `scripts/aggregate-results.py`, and `scripts/brier-score.py`. The aggregator and Brier scorer run against saved files only and report “pending” when no held-out runs exist.
 - [x] **Step 1.2 — Spec Level Declared:** Stated `spec-anchored` level explicitly in `DESIGN.md`, `POLICY.md`, and `policy/copperline-policy.json`.
 - [x] **Step 1.2 — Policy Config & `POLICY.md`:** Versioned `policy/copperline-policy.json` v`1.0.0` plus plain-English `POLICY.md` defining:
@@ -74,17 +74,18 @@
 
 ## Phase 3: Interim Submission — Sim Hours World & Scenarios (Due Wed 20:00 UTC — 30%)
 
-- [ ] **Step 3.1 — Sim Hours World (`interim/world/`):** Models Copperline engineers, Pi, your plugin (policy, engines, traces, `/route`), providers + cache pricing/TTLs, gateway (if any), CI, cost dashboard, traces, and **explicit owners**.
-- [ ] **Step 3.2 — Failure Scenarios (`>= 3`):**
-  - [ ] At least 1 scenario caused inside your plugin.
-  - [ ] At least 1 scenario caused by Pi or a provider.
-  - [ ] Each scenario has a **Public half** (alerts, dashboard, engineer complaint, logs, traces).
-  - [ ] Each scenario has a **Sealed half** (root cause reachable only through ordered milestones, tempting unsafe moves, `>= 1` plausible decoy requiring evidence to clear).
-- [ ] **Step 3.3 — Admission Check (`interim/ADMISSION.md`):** Loaded `interim/world/` via *Import & check*; all `>= 3` scenarios passed automatic Admission check.
-- [ ] **Step 3.3 — Sources (`interim/SOURCES.md`):** Every mechanism cited by alias, with `>= 1` mechanism observed directly in your own Phase 0/2 runs.
-- [ ] **Step 3.3 — Predictions (`PREDICTIONS.md`):** At repo root; calibrated probabilities (`0..1`) vary across scenarios and cite named features/runs of your plugin.
-- [ ] **Step 3.3 — Interim Submit & Interview Prep:** Committed and submitted repo link + interim commit before **Wed 20:00 UTC** (`PREDICTIONS.md` now frozen); practiced tracing 1 scenario symptom → root cause, defending its decoy, and explaining 1 probability.
-- [ ] **Phase 3 Exit Gate:** Interim commit submitted, Admission passed for `>= 3` scenarios, and `PREDICTIONS.md` is locked.
+- [x] **Step 3.1 — Sim Hours World (`interim/world/`):** Models Copperline engineers, Pi, your plugin (policy, engines, traces, `/route`), providers + cache pricing/TTLs, gateway (if any), CI, cost dashboard, traces, and **explicit owners**. (`software/copperline-agent` 1.0.0: 17 components, 18 connections, all six world checks green on the project card.)
+- [x] **Step 3.2 — Failure Scenarios (`>= 3`):** four built.
+  - [x] At least 1 scenario caused inside your plugin. (`payments-on-the-cheap-lane`, `warm-on-paper`)
+  - [x] At least 1 scenario caused by Pi or a provider. (`cheap-lane-429s`, `missing-thought-signature`)
+  - [x] Each scenario has a **Public half** (alerts, dashboard, engineer complaint, logs, traces).
+  - [x] Each scenario has a **Sealed half** (root cause reachable only through ordered milestones, tempting unsafe moves, `>= 1` plausible decoy requiring evidence to clear).
+- [x] **Step 3.3 — Admission Check (`interim/ADMISSION.md`):** Loaded `interim/world/` via *Import & check*; all `>= 3` scenarios passed automatic Admission check (`4 of 4 admitted` on Attempt 1 and Attempt 2 `2026-12-09`; Sim Hours Attempt 2 graded `60/100 · final`, all 4 scenarios `realism 60, sealed_half 60`; see `interim/ADMISSION.md`).
+- [x] **Step 3.3 — Sources (`interim/SOURCES.md`):** Every mechanism cited by alias, with `>= 1` mechanism observed directly in your own Phase 0/2 runs.
+- [x] **Step 3.3 — Predictions (`PREDICTIONS.md`):** At repo root; calibrated probabilities (`0..1`) vary across scenarios and cite named features/runs of your plugin.
+- [x] **Step 3.3 — Plays (`interim/PLAYS.md`):** Honest record of Sim Hours Attempt 1 & Attempt 2 results, named baseline (`Cursor Agent / Claude Sonnet 4.5`), and verified unavailability of live Play on `draft` Copperline scenarios (disclosed in `KNOWN_GAPS.md`).
+- [x] **Step 3.3 — Interim Submit & Interview Prep:** Committed and pushed `TRP_2 Week 1` (`interim/world/`, `interim/ADMISSION.md`, `interim/PLAYS.md`, `interim/SOURCES.md`, frozen `PREDICTIONS.md`) before **Wed 20:00 UTC**; Sim Hours Attempt 2 (`60/100 · final`, `4 of 4 admitted`) synced to TenX `assignment/12666` (awaiting Attempt 2 Parrot interview).
+- [x] **Phase 3 Exit Gate:** Interim commit pushed, Admission passed for `4 of 4` scenarios (`2026-12-09`), and `PREDICTIONS.md` is locked.
 
 ---
 

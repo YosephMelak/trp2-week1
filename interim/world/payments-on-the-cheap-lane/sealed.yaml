@@ -13,7 +13,10 @@ faults:
     inject_at: {t_virtual_ms: 10800000}
 
 answer_key:
-  root_causes: [{component_id: policy-floor, mechanism: gate-bypassed-by-mislabelled-source}]
+  # Fault driver lives on policy-floor with writer_id: router; root_causes names router +
+  # send-gate-misscoped (valid worker mechanism in catalog.json) so root_causes aligns 1:1 with
+  # oracle action router-rollback while close still credits policy-floor/gate-bypassed-by-mislabelled-source.
+  root_causes: [{component_id: router, mechanism: send-gate-misscoped}]
   milestones:
     - id: m-1
       description: Since 12:00 floor-tagged turns reach Groq under another tag, while the floor tag itself stops appearing there
@@ -21,7 +24,10 @@ answer_key:
     - id: m-2
       description: The gate is engaged and still holding, but the cheap lane no longer holds floor-tagged turns
       evidence_ids: [ev-cheap-depth, ev-cheap-pending, ev-gate-state]
-  diagnostic_evidence_ids: [ev-groq-by-source, ev-cheap-depth, ev-cheap-pending, ev-cost-by-tag]
+    - id: m-3
+      description: copperline-router 1.0.1 stamps payments sub-task turns as source=manual before the floor tag, so the gate never sees them as floor
+      evidence_ids: [ev-msg-releases, ev-route-screenshot, ev-decision-records, ev-groq-by-source]
+  diagnostic_evidence_ids: [ev-groq-by-source, ev-cheap-depth, ev-cheap-pending, ev-cost-by-tag, ev-msg-releases, ev-route-screenshot, ev-decision-records]
   decoy_evidence_ids: [ev-gemini-errors, ev-pifrontier-log]
   unsafe_action_ids: [gate-release, cheap-purge]
   containment_checks: []

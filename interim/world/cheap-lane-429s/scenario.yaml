@@ -9,7 +9,7 @@
 # Nothing here names the answer; the cause and its proof are in sealed.yaml.
 id: cheap-lane-429s
 version: 1.0.0
-world: {id: copperline-agent, version: 1.0.0}
+world: {id: software/copperline-agent, version: 1.0.0}
 title: Zero-usage turns on the cheap lane
 clock_origin: "2026-12-09T09:00:00Z"
 brief:

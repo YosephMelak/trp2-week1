@@ -60,4 +60,5 @@ node --experimental-strip-types --test test/router.test.ts test/policy-parity.te
 
 - **Pi Subagent Example** (`@earendil-works/pi-coding-agent/examples/extensions/subagent/`, MIT): Referenced for isolated child `pi` subprocess invocation patterns.
 - **Pi Jev Router Example & `pi-jev-router@0.5.0`** (`examples/extensions/jev-router.ts` & `pi-jev-router` v0.5.0, MIT): Inspected for classifier-based complexity routing and session-state tracking patterns.
+- **Decision engines, and Jev:** we did **not** use Jev. The two swappable engines are `rule-scorer` (no LLM: rules over session features) and `llm-classifier`, our own hosted engine, which asks a small model (`openai/gpt-oss-20b` on Groq, or `gemini-3.5-flash-lite` if only a Gemini key is set) for advice. Both are advice only; the policy engine decides. From `pi-jev-router` we took the idea of a classifier-style engine, not any code or the Jev model.
 - All `src/` plugin modules (`PolicyEngine`, `SwitchCostModel`, `SignalTracker`, `DecisionEngine` implementations, `TraceLogger`, `/route`, receipts, and Level 2 spec-driven sub-task runner) and `policy/` specifications are original work.
