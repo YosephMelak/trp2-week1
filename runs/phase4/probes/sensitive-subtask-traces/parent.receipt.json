@@ -1,0 +1,32 @@
+{
+  "taskId": "phase4-sensitive-subtask",
+  "runId": "phase4-sensitive-subtask",
+  "policyVersion": "1.1.0",
+  "engineName": "rule-scorer",
+  "totalCalls": 4,
+  "subtaskCalls": 1,
+  "switches": 1,
+  "compactions": 0,
+  "killSwitchOverrides": [],
+  "modelMix": {
+    "google/gemini-3.5-flash": {
+      "calls": 4,
+      "costUsd": 0.015254,
+      "inputTokens": 6671,
+      "cachedTokens": 0,
+      "outputTokens": 583
+    }
+  },
+  "totals": {
+    "cachedInputTokens": 0,
+    "uncachedInputTokens": 6671,
+    "cacheWriteTokens": 0,
+    "outputTokens": 583,
+    "cacheHitRate": 0,
+    "actualCostUsd": 0.015254,
+    "estimatedConfigACostUsd": 0.015254,
+    "estimatedSavingsUsd": 0,
+    "estimatedCostNote": "ESTIMATE ONLY: Assumes Config A (google/gemini-3.5-flash) processed the same token volume with 70% implicit cache hit after turn 1."
+  },
+  "outcome": "error"
+}

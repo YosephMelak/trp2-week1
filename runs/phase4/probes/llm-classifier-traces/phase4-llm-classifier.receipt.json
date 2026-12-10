@@ -1,0 +1,32 @@
+{
+  "taskId": "phase4-llm-classifier",
+  "runId": "phase4-llm-classifier",
+  "policyVersion": "1.1.0",
+  "engineName": "llm-classifier",
+  "totalCalls": 2,
+  "subtaskCalls": 0,
+  "switches": 1,
+  "compactions": 0,
+  "killSwitchOverrides": [],
+  "modelMix": {
+    "groq/openai/gpt-oss-20b": {
+      "calls": 2,
+      "costUsd": 0.000429,
+      "inputTokens": 2444,
+      "cachedTokens": 0,
+      "outputTokens": 39
+    }
+  },
+  "totals": {
+    "cachedInputTokens": 0,
+    "uncachedInputTokens": 2444,
+    "cacheWriteTokens": 0,
+    "outputTokens": 39,
+    "cacheHitRate": 0,
+    "actualCostUsd": 0.000429,
+    "estimatedConfigACostUsd": 0.004017,
+    "estimatedSavingsUsd": 0.003588,
+    "estimatedCostNote": "ESTIMATE ONLY: Assumes Config A (google/gemini-3.5-flash) processed the same token volume with 70% implicit cache hit after turn 1."
+  },
+  "outcome": "pass"
+}

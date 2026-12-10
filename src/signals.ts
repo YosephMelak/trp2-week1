@@ -57,6 +57,22 @@ export class SignalTracker {
     }
   }
 
+  /** Inherit a sticky sensitive-path lock from a parent session into a child context. */
+  activateSensitiveLock(patterns: string[]): void {
+    if (patterns.length === 0) return;
+    this.sensitivePathLock = true;
+    for (const p of patterns) {
+      if (p.trim()) this.matchedSensitivePaths.add(p.trim());
+    }
+  }
+
+  /** Add completed Level 2 sub-task spend to cumulative task cost per POLICY.md §3. */
+  observeSubtaskCost(costUsd: number): void {
+    if (Number.isFinite(costUsd) && costUsd > 0) {
+      this.cumulativeCostUsd += costUsd;
+    }
+  }
+
   /** Observe tool execution results for exit codes, test failures, edit thrashing, and sensitive paths. */
   observeToolExecution(
     toolName: string,
@@ -228,7 +244,7 @@ export class SignalTracker {
 }
 
 function extractExitCode(output: string, isError: boolean): number | null {
-  const match = output.match(/exit code[:\s]+(\d+)/i);
+  const match = output.match(/exit(?:ed)?(?:\s+with)?\s+code[:\s]+(\d+)/i);
   if (match) return Number.parseInt(match[1], 10);
   if (isError) return 1;
   return 0;

@@ -2,7 +2,7 @@
 
 **TRP2 Week 1:** A cache-aware, policy-governed model routing plugin for `@earendil-works/pi-coding-agent` (`1.8.0`), evaluated on `SWE-rebench` via `harbor` (`0.28.0`).
 
-> **Status:** Phase 0 exit gate passed with real artifacts ([`runs/phase0/README.md`](runs/phase0/README.md)). Phase 1 policy/architecture gate is locked on paper: `POLICY.md` v`1.0.0`, `policy/copperline-policy.json`, `DESIGN.md` (≤ 2 pages), and `test/policy-parity.test.ts` (`5/5`). Phase 2 exit gate is closed: unit tests pass (`20/20`) and a real Docker/Harbor `RoutedPi` run is saved at [`runs/phase2/routed-smoke-phase2/`](runs/phase2/routed-smoke-phase2/result.json) (`1/1`, reward `1.0`, `0` exceptions). Residual gaps are disclosed in [`KNOWN_GAPS.md`](KNOWN_GAPS.md); the held-out `A`/`B`/`Best` sweep is Phase 5.
+> **Status:** Phase 0–3 exit gates passed; **Phase 4 tuning & pre-freeze audit complete** (plugin and `POLICY.md` v`1.1.0` frozen). Real Harbor non-held-out `SWE-rebench` tuning (`spulec__freezegun-582` `1/1`, reward `1.0`, `72.0%` cache hit rate) is archived under `runs/tuning/tuning-freezegun-rule-v2/`; live Level 2 `routed_subtask` and `llm-classifier` probes are under `runs/phase4/probes/`. Residual gaps (including the `20 RPD` Gemini Free Tier quota risk on `gemini-3.5-flash`) are disclosed in [`KNOWN_GAPS.md`](KNOWN_GAPS.md); the held-out `A`/`B`/`Best` sweep awaits `HELDOUT.md` (Phase 5).
 
 ---
 
@@ -43,7 +43,7 @@ node --experimental-strip-types --test test/router.test.ts test/policy-parity.te
 
 ## Repository Layout
 
-- `POLICY.md` & [policy/copperline-policy.json](file:///d:/TRP/TRP_2%20Week%201/policy/copperline-policy.json) — Versioned `1.0.0` routing policy: allowed models/efforts, cost ceilings, latency target, sensitive-path floors, step-up/down/no-switch rules, and the non-bypassable floor invariant
+- `POLICY.md` & [policy/copperline-policy.json](file:///d:/TRP/TRP_2%20Week%201/policy/copperline-policy.json) — Versioned `1.1.0` routing policy: allowed models/efforts, cost ceilings, latency target, sensitive-path floors, step-up/down/no-switch rules, and the non-bypassable floor invariant
 - `DESIGN.md` — Module contracts, Level 1/2 routing contexts and costs, switch-cost math, switch losses, compaction handling, and Phase 0 empirical checks
 - `HELDOUT.md`, `PREDICTIONS.md`, `RESULTS.md`, `FAILURES.md`, `CLAIMS.md`, `KNOWN_GAPS.md`, `MEMO.md` — Held-out list, frozen predictions, results, failures, claims, disclosed gaps, and final memo. Placeholders are clearly marked where Phase 5/6 data does not exist yet.
 - `src/` — Pi plugin implementation (engines, policy engine, switch-cost model, signals, sub-task runner, tracer, `/route`)

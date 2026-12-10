@@ -1,0 +1,32 @@
+{
+  "taskId": "spulec__freezegun-582__yb7VGVo",
+  "runId": "spulec__freezegun-582__yb7VGVo",
+  "policyVersion": "1.1.0",
+  "engineName": "rule-scorer",
+  "totalCalls": 30,
+  "subtaskCalls": 0,
+  "switches": 0,
+  "compactions": 0,
+  "killSwitchOverrides": [],
+  "modelMix": {
+    "google/gemini-3.5-flash-lite": {
+      "calls": 30,
+      "costUsd": 0.053011,
+      "inputTokens": 92613,
+      "cachedTokens": 237686,
+      "outputTokens": 7239
+    }
+  },
+  "totals": {
+    "cachedInputTokens": 237686,
+    "uncachedInputTokens": 92613,
+    "cacheWriteTokens": 0,
+    "outputTokens": 7239,
+    "cacheHitRate": 0.72,
+    "actualCostUsd": 0.053011,
+    "estimatedConfigACostUsd": 0.305265,
+    "estimatedSavingsUsd": 0.252254,
+    "estimatedCostNote": "ESTIMATE ONLY: Assumes Config A (google/gemini-3.5-flash) processed the same token volume with 70% implicit cache hit after turn 1."
+  },
+  "outcome": "pass"
+}

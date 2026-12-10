@@ -1,0 +1,8 @@
+=== Copperline Task Receipt (phase4-sensitive-subtask) ===
+Policy: v1.1.0 | Engine: rule-scorer | Calls: 4 (subtasks: 1) | Switches: 1 | Compactions: 0
+Model Mix:
+  - google/gemini-3.5-flash: 4 call(s), $0.01525 (cached=0, in=6671, out=583)
+Cache Hit Rate: 0.0% (cached=0, uncached=6671, out=583)
+Actual Cost: $0.01525
+Estimated Cost if Pinned to Config A: $0.01525 [ESTIMATE]
+Estimated Savings vs. Config A: $0.00000 (ESTIMATE ONLY: Assumes Config A (google/gemini-3.5-flash) processed the same token volume with 70% implicit cache hit after turn 1.)

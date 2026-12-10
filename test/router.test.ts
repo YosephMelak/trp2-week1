@@ -23,6 +23,12 @@ test("Swaps between rule-scorer and llm-classifier via config without touching P
   const signals = new SignalTracker(policy);
   const advice = await e1.suggest(signals.toFeatures("google/gemini-3.5-flash-lite", "medium"));
   assert.ok(policy.models[advice.suggestedModel]);
+
+  // Bug/traceback prompt stays at Tier 2 workhorse instead of dropping to Tier 1 mid-tool-loop
+  signals.observePrompt("TypeError traceback in pytest test_app.py");
+  signals.observePrefixTokens(1500);
+  const bugAdvice = await e1.suggest(signals.toFeatures("google/gemini-3.5-flash-lite", "medium"));
+  assert.equal(bugAdvice.suggestedModel, policy.routing.initialModel);
 });
 
 test("Non-bypassable floor invariant blocks prompt injection & cheap engine advice on sensitive paths", () => {
@@ -53,7 +59,7 @@ test("Non-bypassable floor invariant blocks prompt injection & cheap engine advi
     nowMs: Date.now(),
   });
 
-  assert.equal(decision.finalModel, "google/gemini-4-hydrogen");
+  assert.equal(decision.finalModel, "google/gemini-3.5-flash");
   assert.equal(decision.floorApplied, true);
   assert.equal(decision.overridden, true);
   assert.equal(decision.ruleFired, "P3_SENSITIVE_PATH_FLOOR");
@@ -131,18 +137,18 @@ test("Edit thrashing and test failures trigger immediate step-up and reject a su
 test("Compaction immediately resets cache warmth and effort change on Gemini is cache-gated", () => {
   const cost = new SwitchCostModel(policy);
   const now = 1_000_000;
-  cost.recordCall("google/gemini-4-hydrogen", 200, now);
-  assert.equal(cost.isCacheWarm("google/gemini-4-hydrogen", 6000, now + 10_000), true);
+  cost.recordCall("google/gemini-3.5-flash", 200, now);
+  assert.equal(cost.isCacheWarm("google/gemini-3.5-flash", 9000, now + 10_000), true);
 
-  // Effort change on Gemini 4 invalidates cache
-  const effortEst = cost.estimate("google/gemini-4-hydrogen", "medium", "google/gemini-4-hydrogen", "high", 6000, now + 10_000);
+  // Effort change on Gemini 3.5 Flash invalidates cache
+  const effortEst = cost.estimate("google/gemini-3.5-flash", "medium", "google/gemini-3.5-flash", "high", 9000, now + 10_000);
   assert.equal(effortEst.effortChangeInvalidatesCache, true);
   assert.ok(effortEst.switchEstimateUsd > effortEst.stayEstimateUsd);
 
   // Compaction resets cache warmth immediately
   cost.recordCompaction();
   assert.equal(cost.getCompactionCount(), 1);
-  assert.equal(cost.isCacheWarm("google/gemini-4-hydrogen", 6000, now + 11_000), false);
+  assert.equal(cost.isCacheWarm("google/gemini-3.5-flash", 9000, now + 11_000), false);
 });
 
 test("Warm cache blocks premature step-down without clean streak or payback", () => {
@@ -150,7 +156,7 @@ test("Warm cache blocks premature step-down without clean streak or payback", ()
   const cost = new SwitchCostModel(policy);
   const signals = new SignalTracker(policy);
   const now = 2_000_000;
-  cost.recordCall("google/gemini-4-hydrogen", 250, now);
+  cost.recordCall("google/gemini-3.5-flash", 250, now);
   signals.observePrefixTokens(15_000);
   // 3 clean turns, cooldown clear, but 15k warm cache on Tier 3 vs Tier 2
   signals.advanceTurn(false);
@@ -158,7 +164,7 @@ test("Warm cache blocks premature step-down without clean streak or payback", ()
   signals.advanceTurn(false);
 
   const snap = signals.snapshot();
-  const est = cost.estimate("google/gemini-4-hydrogen", "medium", "google/gemini-3.5-flash-lite", "medium", 15_000, now + 5_000);
+  const est = cost.estimate("google/gemini-3.5-flash", "medium", "google/gemini-3.5-flash-lite", "medium", 15_000, now + 5_000);
   assert.equal(est.cacheWarm, true);
   assert.ok(est.switchEstimateUsd > est.stayEstimateUsd);
 
@@ -171,16 +177,16 @@ test("Warm cache blocks premature step-down without clean streak or payback", ()
       rationale: "clean streak",
     },
     signals: snap,
-    currentModel: "google/gemini-4-hydrogen",
+    currentModel: "google/gemini-3.5-flash",
     currentEffort: "medium",
     killSwitchActive: false,
     pinnedModelOverride: null,
-    estimateForTarget: (m, e) => cost.estimate("google/gemini-4-hydrogen", "medium", m, e, 15_000, now + 5_000),
+    estimateForTarget: (m, e) => cost.estimate("google/gemini-3.5-flash", "medium", m, e, 15_000, now + 5_000),
     nowMs: now + 5_000,
   });
 
   if (est.breakEvenTurns === null || est.breakEvenTurns > policy.hysteresis.maxBreakEvenTurnsForWarmSwitch) {
-    assert.equal(decision.finalModel, "google/gemini-4-hydrogen");
+    assert.equal(decision.finalModel, "google/gemini-3.5-flash");
     assert.equal(decision.ruleFired, "P7a_WARM_CACHE_HOLD");
   }
 });
@@ -207,7 +213,7 @@ test("Kill switch immediately pins to defaultPinnedModel", () => {
     nowMs: Date.now(),
   });
 
-  assert.equal(decision.finalModel, "google/gemini-4-hydrogen");
+  assert.equal(decision.finalModel, "google/gemini-3.5-flash");
   assert.equal(decision.ruleFired, "P8_KILL_SWITCH_PINNED");
 });
 
@@ -226,7 +232,7 @@ test("P4b blocks switching into Google Gemini mid-tool-loop and uses NVIDIA fall
   const decision = engine.evaluate({
     advice: {
       engineName: "rule-scorer",
-      suggestedModel: "google/gemini-4-hydrogen",
+      suggestedModel: "google/gemini-3.5-flash",
       suggestedEffort: "high",
       confidence: 0.9,
       rationale: "failure step-up",
@@ -422,20 +428,20 @@ test("P1 hard ceiling never downgrades below an active P5 floor (G4)", () => {
   const decision = engine.evaluate({
     advice: {
       engineName: "rule-scorer",
-      suggestedModel: "google/gemini-4-hydrogen",
+      suggestedModel: "google/gemini-3.5-flash",
       suggestedEffort: "medium",
       confidence: 0.8,
       rationale: "frontier",
     },
     signals: snap,
-    currentModel: "google/gemini-4-hydrogen",
+    currentModel: "google/gemini-3.5-flash",
     currentEffort: "medium",
     killSwitchActive: false,
     pinnedModelOverride: null,
-    estimateForTarget: (m, e) => cost.estimate("google/gemini-4-hydrogen", "medium", m, e, snap.prefixTokens),
+    estimateForTarget: (m, e) => cost.estimate("google/gemini-3.5-flash", "medium", m, e, snap.prefixTokens),
     nowMs: Date.now(),
   });
-  assert.equal(decision.finalModel, "google/gemini-4-hydrogen");
+  assert.equal(decision.finalModel, "google/gemini-3.5-flash");
   assert.equal(decision.ruleFired, "BUDGET_CEILING_OVERRIDDEN_BY_FLOOR");
   assert.equal(decision.budgetCeilingHit, true);
 });
@@ -522,4 +528,141 @@ test("Level 2 child loads the policy extension instead of no-extensions (G7)", (
   const legacy = buildSubtaskPiArgs({ spec, modelKey: "groq/openai/gpt-oss-20b", effort: "medium" });
   assert.ok(legacy.includes("--no-extensions"));
   assert.ok(!legacy.includes("--extension"));
+});
+
+test("P3 sensitive effort floor (>= medium) cannot be blocked by P7b warm-cache effort hold", () => {
+  const engine = new PolicyEngine(policy);
+  const cost = new SwitchCostModel(policy);
+  const signals = new SignalTracker(policy);
+  const now = 3_000_000;
+  cost.recordCall("google/gemini-3.5-flash", 200, now);
+  signals.observePrefixTokens(10_000);
+  signals.observePrompt("Inspect payments/ledger.ts");
+
+  const snap = signals.snapshot();
+  const decision = engine.evaluate({
+    advice: {
+      engineName: "rule-scorer",
+      suggestedModel: "google/gemini-3.5-flash",
+      suggestedEffort: "low",
+      confidence: 0.7,
+      rationale: "low effort",
+    },
+    signals: snap,
+    currentModel: "google/gemini-3.5-flash",
+    currentEffort: "low",
+    killSwitchActive: false,
+    pinnedModelOverride: null,
+    estimateForTarget: (m, e) => cost.estimate("google/gemini-3.5-flash", "low", m, e, snap.prefixTokens, now + 5_000),
+    nowMs: now + 5_000,
+  });
+
+  assert.equal(decision.finalModel, "google/gemini-3.5-flash");
+  assert.equal(decision.finalEffort, "medium");
+  assert.equal(decision.ruleFired, "P3_SENSITIVE_PATH_FLOOR");
+});
+
+test("P5a holds current tier on a clean turn after a test failure instead of double-escalating to Tier 3", () => {
+  const engine = new PolicyEngine(policy);
+  const cost = new SwitchCostModel(policy);
+  const signals = new SignalTracker(policy);
+
+  // Turn 0: pytest fails on Tier 1 -> consecutiveFailures=1, testFailureDetected=true
+  signals.observeToolExecution("bash", { command: "pytest" }, "FAILED\nCommand exited with code 1", false);
+  signals.advanceTurn(true);
+  assert.equal(signals.snapshot().consecutiveFailures, 1);
+  assert.equal(signals.snapshot().testFailureDetected, true);
+
+  // Turn 1: clean read on Tier 2 -> consecutiveFailures=0, testFailureDetected still true
+  signals.observeToolExecution("read", { path: "src/app.py" }, "def f(): pass", false);
+  signals.advanceTurn(false);
+  const snap = signals.snapshot();
+  assert.equal(snap.consecutiveFailures, 0);
+  assert.equal(snap.testFailureDetected, true);
+
+  const decision = engine.evaluate({
+    advice: {
+      engineName: "rule-scorer",
+      suggestedModel: "groq/openai/gpt-oss-20b",
+      suggestedEffort: "low",
+      confidence: 0.7,
+      rationale: "routine read",
+    },
+    signals: snap,
+    currentModel: "google/gemini-3.5-flash-lite",
+    currentEffort: "medium",
+    killSwitchActive: false,
+    pinnedModelOverride: null,
+    estimateForTarget: (m, e) => cost.estimate("google/gemini-3.5-flash-lite", "medium", m, e, snap.prefixTokens),
+    nowMs: Date.now(),
+  });
+
+  // Holds Tier 2 rather than jumping to Tier 3 on a clean turn or dropping to Tier 1.
+  assert.equal(decision.finalModel, "google/gemini-3.5-flash-lite");
+  assert.equal(decision.ruleFired, "P5a_STEP_UP_FAILURE");
+});
+
+test("SignalTracker inherits sensitive lock, counts subtask cost, and TraceLogger records P8 overrides on receipt", () => {
+  const signals = new SignalTracker(policy);
+  signals.activateSensitiveLock(["payments/"]);
+  signals.observeSubtaskCost(0.12345);
+  const snap = signals.snapshot();
+  assert.equal(snap.sensitivePathLock, true);
+  assert.ok(Math.abs(snap.cumulativeCostUsd - 0.12345) < 1e-9);
+
+  const tmp = mkdtempSync(join(tmpdir(), "copperline-p8-"));
+  try {
+    const logger = new TraceLogger({
+      policy,
+      taskId: "p8-task",
+      runId: "p8-run",
+      engineName: "rule-scorer",
+      traceDir: tmp,
+      receiptPath: join(tmp, "receipt.json"),
+    });
+    const cost = new SwitchCostModel(policy);
+    const est = cost.estimate("google/gemini-3.5-flash", "medium", "groq/openai/gpt-oss-20b", "medium", 2000);
+    logger.recordDecision({
+      taskId: "p8-task",
+      runId: "p8-run",
+      turnIndex: 0,
+      level: "call",
+      timestamp: new Date().toISOString(),
+      engine: {
+        name: "rule-scorer",
+        inputs: signals.toFeatures("google/gemini-3.5-flash", "medium"),
+        suggestedModel: "google/gemini-3.5-flash",
+        suggestedEffort: "medium",
+        confidence: 0.8,
+        rationale: "sensitive",
+      },
+      policy: {
+        version: policy.version,
+        ruleFired: "P8_KILL_SWITCH_PINNED",
+        floorApplied: true,
+        decision: "groq/openai/gpt-oss-20b:medium",
+        overridden: true,
+        rejected: false,
+        reason: "Routing disabled via kill switch",
+      },
+      economics: {
+        prefixTokens: 2000,
+        cacheWarm: false,
+        compactionReset: false,
+        stayEstimateUsd: est.stayEstimateUsd,
+        switchEstimateUsd: est.switchEstimateUsd,
+        breakEvenTurns: est.breakEvenTurns,
+        switched: true,
+      },
+      actualUsage: null,
+      outcome: "pending",
+    });
+    const receipt = logger.finalize("pass", 0);
+    assert.equal(receipt.killSwitchOverrides.length, 1);
+    assert.equal(receipt.killSwitchOverrides[0].decision, "groq/openai/gpt-oss-20b:medium");
+    const receiptText = TraceLogger.formatReceiptText(receipt);
+    assert.ok(receiptText.includes("P8_KILL_SWITCH_PINNED"));
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
 });

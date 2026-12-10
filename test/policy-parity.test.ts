@@ -39,11 +39,11 @@ test("Phase 1 repository layout contains every source-required root file and scr
 });
 
 test("POLICY.md and the versioned JSON agree on version, spec level, models, budgets, floors, and hysteresis", () => {
-  assert.equal(policy.version, "1.0.0");
+  assert.equal(policy.version, "1.1.0");
   assert.equal(rawPolicy.version, policy.version);
   assert.equal(policy.specLevel, "spec-anchored");
   assert.equal(rawPolicy.specLevel, "spec-anchored");
-  assert.ok(policyMd.includes("`1.0.0`"));
+  assert.ok(policyMd.includes("`1.1.0`"));
   assert.ok(policyMd.includes("`spec-anchored`"));
   assert.ok(designMd.includes("`spec-anchored`"));
 
@@ -93,7 +93,7 @@ test("POLICY.md and the versioned JSON agree on version, spec level, models, bud
   assert.equal(policy.hysteresis.stepUpConsecutiveFailuresForFrontier, 2);
   assert.equal(policy.hysteresis.editThrashRepeatCount, 2);
   assert.equal(policy.hysteresis.editThrashLineWindow, 15);
-  assert.equal(policy.hysteresis.stalledTurnsThreshold, 3);
+  assert.equal(policy.hysteresis.stalledTurnsThreshold, 5);
   assert.equal(policy.hysteresis.cleanTurnsForStepDown, 3);
   assert.equal(policy.hysteresis.minTurnsBetweenSwitches, 2);
   assert.equal(policy.hysteresis.maxBreakEvenTurnsForWarmSwitch, 3);
@@ -118,7 +118,7 @@ test("Model pool satisfies the source rule: >= 2 models, >= 2 providers, pricies
 
   // The documented spread is the one a reader sees in POLICY.md.
   assert.ok(policyMd.includes("8.82"));
-  assert.ok(policyMd.includes("20.83"));
+  assert.ok(policyMd.includes("25.00"));
 });
 
 test("Rule precedence makes P0/P3/P5 floors non-bypassable by cost, provider, or no-switch rules", () => {

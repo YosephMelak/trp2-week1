@@ -1,0 +1,32 @@
+{
+  "taskId": "phase4-subtask-probe",
+  "runId": "phase4-subtask-probe",
+  "policyVersion": "1.0.0",
+  "engineName": "rule-scorer",
+  "totalCalls": 3,
+  "subtaskCalls": 1,
+  "switches": 1,
+  "compactions": 0,
+  "killSwitchOverrides": [],
+  "modelMix": {
+    "groq/openai/gpt-oss-20b": {
+      "calls": 3,
+      "costUsd": 0.000938,
+      "inputTokens": 5127,
+      "cachedTokens": 0,
+      "outputTokens": 185
+    }
+  },
+  "totals": {
+    "cachedInputTokens": 0,
+    "uncachedInputTokens": 5127,
+    "cacheWriteTokens": 0,
+    "outputTokens": 185,
+    "cacheHitRate": 0,
+    "actualCostUsd": 0.000938,
+    "estimatedConfigACostUsd": 0.009078,
+    "estimatedSavingsUsd": 0.00814,
+    "estimatedCostNote": "ESTIMATE ONLY: Assumes Config A (google/gemini-4-hydrogen) processed the same token volume with 70% implicit cache hit after turn 1."
+  },
+  "outcome": "pass"
+}

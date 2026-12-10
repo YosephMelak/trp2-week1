@@ -59,11 +59,15 @@ export class PolicyEngine {
     return Object.values(this.policy.models).some((cfg) => cfg.maxPrefixTokens >= prefixTokens);
   }
 
-  private maxEffort(modelKey: string, a: EffortLevel, b: EffortLevel): EffortLevel {
+  private effortRank(e: EffortLevel): number {
     const order: EffortLevel[] = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
+    return order.indexOf(e);
+  }
+
+  private maxEffort(modelKey: string, a: EffortLevel, b: EffortLevel): EffortLevel {
     const clampedA = this.clampEffort(modelKey, a);
     const clampedB = this.clampEffort(modelKey, b);
-    return order.indexOf(clampedA) >= order.indexOf(clampedB) ? clampedA : clampedB;
+    return this.effortRank(clampedA) >= this.effortRank(clampedB) ? clampedA : clampedB;
   }
 
   evaluate(input: PolicyEvaluationInput): PolicyDecision {
@@ -138,7 +142,9 @@ export class PolicyEngine {
       const targetStepUpTier: 1 | 2 | 3 =
         signals.consecutiveFailures >= this.policy.hysteresis.stepUpConsecutiveFailuresForFrontier
           ? 3
-          : (Math.min(3, curCfg.tier + 1) as 1 | 2 | 3);
+          : signals.consecutiveFailures > 0
+          ? (Math.min(3, curCfg.tier + 1) as 1 | 2 | 3)
+          : curCfg.tier;
       if (targetStepUpTier > minTier) {
         minTier = targetStepUpTier;
         if (ruleFired === "P0_ENGINE_ADVICE_ACCEPTED") ruleFired = "P5a_STEP_UP_FAILURE";
@@ -333,7 +339,9 @@ export class PolicyEngine {
       signals.stalledTurns < this.policy.hysteresis.stalledTurnsThreshold;
     const effortOnlyChange = candidateModel === currentModel && candidateEffort !== currentEffort;
     const curFitsPrefix = signals.prefixTokens <= curCfg.maxPrefixTokens;
-    const curMeetsFloor = curCfg.tier >= minTier;
+    const curMeetsFloor =
+      curCfg.tier >= minTier &&
+      (!signals.sensitivePathLock || this.effortRank(currentEffort) >= this.effortRank(minEffort));
 
     if (
       (isStepDown || isSameTierModelSwitch || isUnprovokedStepUp || effortOnlyChange) &&

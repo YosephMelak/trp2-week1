@@ -91,12 +91,12 @@
 
 ## Phase 4: Tuning & Pre-Freeze Audit (Day 4–5)
 
-- [ ] **Step 4.1 — Non-Held-Out Tuning:** Tuned thresholds, step-up/step-down rules, and sub-task triggers on Harbor `SWE-rebench` tasks (kept strictly *out* of `RESULTS.md`).
-- [ ] **Step 4.1 — Estimate vs. Actual Calibration:** Checked `stayEstimate` / `switchEstimate` in `traces/` against provider-reported tokens; fixed bugs or documented structural drift.
-- [ ] **Step 4.2 — 1:1 Policy-to-Code Audit:** Verified every rule in `POLICY.md` exists in code and no code rule is missing from `POLICY.md`.
-- [ ] **Step 4.2 — Ownership Finding:** Recorded `>= 1` unrequested empirical finding (e.g., provider/Pi behavior differing from docs) backed by trace evidence.
-- [ ] **Step 4.2 — Code Freeze:** Frozen plugin code and policy version before held-out tasks arrive.
-- [ ] **Phase 4 Exit Gate:** Plugin is frozen, estimate drift is understood/fixed, and `POLICY.md` matches code 1:1.
+- [x] **Step 4.1 — Non-Held-Out Tuning:** Ran Harbor `swe-rebench/spulec__freezegun-582` (`runs/tuning/tuning-freezegun-rule` `$0.00164`, `1/1`, and `runs/tuning/tuning-freezegun-rule-v2` `$0.05301`, `1/1`, `72.0%` cache hit rate, `3,524 ms` median call latency; kept strictly *out* of `RESULTS.md`). Tuned `RuleScorerEngine` bug/traceback heuristics and `stalledTurnsThreshold` (`3 -> 5`); fixed `scripts/run-harbor.ps1`/`.sh` (`swe-rebench/swe-rebench-leaderboard@latest`) and `scripts/harbor_routed_pi.py` (`PinnedPi` + `METHOD=script` to bypass Debian 12 GnuTLS `nvm` clone errors).
+- [x] **Step 4.1 — Estimate vs. Actual Calibration:** Added `scripts/calibrate-traces.py` and updated `scripts/aggregate-results.py` (fixing Harbor's `n_input_tokens` double-count vs `pi.txt` uncached tokens). Calibrated `gemini-3.5-flash-lite` `cache.minTokens` (`2048 -> 4096`), `gemini-3.5-flash` `cache.minTokens` (`8192`), and sub-task prefix overhead (`+900 -> +1150`); documented the remaining `~2.56×` implicit-cache tail drift in `KNOWN_GAPS.md`.
+- [x] **Step 4.2 — 1:1 Policy-to-Code Audit:** Closed Level 2 `routed_subtask` isolation, 5-field spec scan, inherited `COPPERLINE_INHERITED_SENSITIVE_PATHS`, child receipt isolation, and child cost tracking; fixed `P3` effort floor vs `P7b`, `P5a` clean-turn hold, `P8` receipt overrides, and `ctx.abort()` on `P3`/`NO_MODEL_FITS_PREFIX`. Closed residual G7 via live `runs/phase4/probes/subtask-traces/` and `sensitive-subtask-traces/`; verified `llm-classifier` swap in `runs/phase4/probes/llm-classifier-traces/`.
+- [x] **Step 4.2 — Ownership Finding:** Recorded trace-backed empirical findings (`gemini-4-hydrogen` sustained `503` on Dec 8 & Dec 10; `gemini-3.5-flash`/`3.6-flash` shared `20 RPD` free-tier bucket; `flash-lite` real cache threshold `>4,036`; `3.5-flash` mid-TTL drop from `8,860 -> 0`; Pi `1.8.0` `transform-messages.js` deleting `thoughtSignature` across any `!isSameModel` change; Debian 12 `libcurl-gnutls` `nvm` failure fixed via `METHOD=script`).
+- [x] **Step 4.2 — Code Freeze:** Frozen plugin code (`src/`) and policy (`POLICY.md` + `policy/copperline-policy.json` v`1.1.0`), with `23/23` unit & policy-parity tests passing.
+- [x] **Phase 4 Exit Gate:** Plugin and policy `1.1.0` are frozen, estimate drift is calibrated/documented, and `POLICY.md` matches code 1:1.
 
 ---
 

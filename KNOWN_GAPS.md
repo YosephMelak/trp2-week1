@@ -16,13 +16,15 @@ The Phase 1 exit gate locked the policy and interfaces on paper. The Phase 2 cod
 | G6 | `breakEvenTurns` prose omitted the `+1` rebuild turn. | `src/switch-cost.ts` already used `ceil(penalty / saving) + 1`; `DESIGN.md` is aligned. | `Compaction immediately resets cache warmth ...` |
 | G7 | A Level 2 child ran with `--no-extensions`, so it had no router. | The child is launched with `--extension <router entry>` and `COPPERLINE_POLICY_PATH`; nested `routed_subtask` is disabled in the child. | `Level 2 child loads the policy extension instead of no-extensions (G7)` |
 
-**Residual gap (still open):** the G7 fix is verified at the argv/unit level, and the Harbor smoke proves the parent router loads, but no saved run actually invokes `routed_subtask` and observes a live child enforcing the floor. That live Level 2 run remains for Phase 4/5.
+**Residual gap (closed in Phase 4):** live Level 2 `routed_subtask` runs are now saved under `runs/phase4/probes/subtask-traces/` (non-sensitive child routed to `groq/openai/gpt-oss-20b:low` without overwriting `parent.receipt.json`) and `runs/phase4/probes/sensitive-subtask-traces/` (parent read `payments/ledger.py`, propagated `COPPERLINE_INHERITED_SENSITIVE_PATHS`, and child `PolicyEngine` overrode `rule-scorer` via `P3_SENSITIVE_PATH_FLOOR` to `google/gemini-3.5-flash:medium`).
 
-## 2. Phase 0 evidence gaps
+## 2. Phase 0 / Phase 4 provider & platform gaps
 
-- `google/gemini-4-hydrogen` returned `503 UNAVAILABLE` during the cache probe. Its cache row is from published policy values, not a successful live probe. The failed run is kept at `runs/phase0/probes/cache-probe-hydrogen-503.jsonl`.
-- The Phase 0 Harbor smoke uses `SmokePi` (a trivial extension), not `RoutedPi`. It proves the container + plugin-load path. A full `RoutedPi` held-out sweep belongs to Phase 5.
-- The NVIDIA fallback's `$0.00` prices are free-tier values and were not billed.
+- `google/gemini-4-hydrogen` returned `503 UNAVAILABLE` in both Phase 0 (`2026-12-08`, `runs/phase0/probes/cache-probe-hydrogen-503.jsonl`) and Phase 4 (`2026-12-10`, `runs/phase4/probes/hydrogen-liveness.console.jsonl`). Policy `1.1.0` replaced it with verified `google/gemini-3.5-flash` for Tier 3 / Config A.
+- **Gemini Free Tier daily quota (`20 RPD`) risk for Phase 5:** during the Phase 4 sensitive-subtask probe (`runs/phase4/probes/sensitive-subtask-probe.console.jsonl`), the configured `GEMINI_API_KEY` hit `429 RESOURCE_EXHAUSTED: GenerateRequestsPerDayPerProjectPerModel-FreeTier, limit: 20` shared across `gemini-3.5-flash` / `gemini-3.6-flash` (while `gemini-3.1-pro-preview`, `gemini-4-carbon`, and `gemini-4-neon` have `limit: 0`). Unless a billed/higher-quota `GEMINI_API_KEY` is provided before Phase 5, Config A (`google/gemini-3.5-flash`) cannot complete a multi-task `HELDOUT.md` sweep.
+- Live Pi compaction (`session_compact`) was attempted in `runs/phase4/probes/compact-traces/` with `--no-session`, where Pi returned `"Compaction cancelled"`. Compaction cache reset (`SwitchCostModel.recordCompaction()`) remains verified by code inspection and unit test (`test/router.test.ts`), not by a live compaction trace.
+- The Phase 0 Harbor smoke uses `SmokePi` (a trivial extension), not `RoutedPi`. Phase 2 (`runs/phase2/routed-smoke-phase2/`) and Phase 4 (`runs/tuning/tuning-freezegun-rule-v2/`) prove full `RoutedPi` Harbor runs.
+- The NVIDIA fallback (`nvidia/mistralai/mistral-large-4-1t-a52b`) `$0.00` prices are free-tier NIM values and were not billed.
 
 ## 3. Phase 2/3 status gaps
 
@@ -31,10 +33,11 @@ The Phase 1 exit gate locked the policy and interfaces on paper. The Phase 2 cod
 - **Missing live Copperline solver plays (`interim/PLAYS.md`):** After clearing an older blocking `11/24/2026` `Read the slide graph` run (`01a20bb4-5ec1-7012-99b0-5550dcc2d5de`), `software/copperline-agent` remains a `draft` project world (`Your draft, read-only` modals with no Play button on `/practice/play`, and `My agents` only targets published practice/assigned scenarios). `/practice/runs` shows 0 Copperline runs, and Sim Hours Attempt 2's AI grader noted `"no player play signals are supplied"`. Live human/baseline debrief scores are therefore missing and honestly marked unavailable in `interim/PLAYS.md`.
 - No held-out results exist yet; `HELDOUT.md` is awaiting the shared list. `RESULTS.md` and `FAILURES.md` are therefore empty of performance numbers.
 
-## 4. Tuning and evaluation risks
+## 4. Tuning, parity, and evaluation risks
 
-- Thresholds (`cleanTurnsStreak = 3`, `maxBreakEvenTurnsForWarmSwitch = 3`, `editThrashRepeatCount = 2`, etc.) are policy choices, not yet tuned on non-held-out `SWE-rebench` tasks. They may be wrong.
-- The model pool uses a free Groq tier and a free NVIDIA fallback. Free-tier limits are tight and can change; the `4,500`-token Groq cap is deliberately conservative but is not a per-minute token limiter.
-- `SwitchCostModel` guesses warmth from elapsed time and prefix size. It does not hash the prefix or verify provider cache state before a decision; a provider-side miss inside the TTL window can make a “warm” estimate wrong.
-- The `llm-classifier` engine adds a hosted classifier call. Its cost and latency are not yet included in the held-out results.
+- Thresholds (`cleanTurnsStreak = 3`, `maxBreakEvenTurnsForWarmSwitch = 3`, `editThrashRepeatCount = 2`, tuned `stalledTurnsThreshold = 5`) were exercised on only one non-held-out `SWE-rebench` task (`swe-rebench/spulec__freezegun-582`, `runs/tuning/tuning-freezegun-rule-v2/`, `1/1` passed, `$0.05301`). They have not been tuned across a multi-repo sample.
+- The model pool uses a free Groq tier (`8,000 TPM`) and a free NVIDIA fallback. Free-tier limits are tight and can change; the `4,500`-token Groq cap is conservative per call but is not a per-minute token limiter.
+- `SwitchCostModel` guesses warmth from elapsed time, prefix size, and `cache.minTokens` (`4,096` for `flash-lite`, `8,192` for `3.5-flash`). Even when warm, Gemini's implicit cache only caches the stable prefix block (`~2K–6.2K` tokens on `freezegun-582`) while billing the growing `~2.8K–3.6K` tail uncached at `10×`, causing actual call cost to average `~2.56×` the `stayEstimateUsd` on `tuning-freezegun-rule-v2`, and `3.5-flash` also dropped from `cacheRead: 8,860` to `0` on call 3 inside its `300s` TTL (`runs/phase4/probes/cache-probe-flash-35-12k.jsonl`).
+- In Pi `1.8.0`, throwing from a `turn_end` hook does not stop Pi from sending the next request on non-sensitive `P5` `NO_FLOOR_COMPLIANT_MODEL` decisions (observed on `tuning-freezegun-rule-v2` turns 1 and 5–15). `src/index.ts` calls `ctx.abort()` on `P3` sensitive-path rejections and `NO_MODEL_FITS_PREFIX` so security/prefix caps halt execution, while leaving `P5` mid-tool-loop rejections non-aborting rather than killing solvable Tier 2 tasks.
+- The `llm-classifier` engine was verified live on a local Docker probe (`runs/phase4/probes/llm-classifier-traces/`), not on a full `SWE-rebench` Harbor run; its classifier call cost/latency is not included in `RuleScorerEngine` runs.
 - The held-out list has not been issued. Until it is, no claim about held-out accuracy, savings, or pass rates can be made.

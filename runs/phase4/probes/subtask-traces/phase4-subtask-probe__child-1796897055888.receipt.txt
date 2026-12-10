@@ -1,0 +1,8 @@
+=== Copperline Task Receipt (phase4-subtask-probe__child-1796897055888) ===
+Policy: v1.0.0 | Engine: rule-scorer | Calls: 2 (subtasks: 0) | Switches: 0 | Compactions: 0
+Model Mix:
+  - groq/openai/gpt-oss-20b: 2 call(s), $0.00045 (cached=0, in=2526, out=49)
+Cache Hit Rate: 0.0% (cached=0, uncached=2526, out=49)
+Actual Cost: $0.00045
+Estimated Cost if Pinned to Config A: $0.00416 [ESTIMATE]
+Estimated Savings vs. Config A: $0.00371 (ESTIMATE ONLY: Assumes Config A (google/gemini-4-hydrogen) processed the same token volume with 70% implicit cache hit after turn 1.)

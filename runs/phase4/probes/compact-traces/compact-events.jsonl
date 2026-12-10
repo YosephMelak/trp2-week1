@@ -1,0 +1,2 @@
+{"ts":"2026-12-10T12:58:02.951Z","event":"calling_ctx_compact"}
+{"ts":"2026-12-10T12:58:02.965Z","event":"compact_error","error":"Compaction cancelled"}

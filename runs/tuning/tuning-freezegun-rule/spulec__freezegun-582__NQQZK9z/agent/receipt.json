@@ -1,0 +1,39 @@
+{
+  "taskId": "spulec__freezegun-582__NQQZK9z",
+  "runId": "spulec__freezegun-582__NQQZK9z",
+  "policyVersion": "1.1.0",
+  "engineName": "rule-scorer",
+  "totalCalls": 8,
+  "subtaskCalls": 0,
+  "switches": 3,
+  "compactions": 0,
+  "killSwitchOverrides": [],
+  "modelMix": {
+    "groq/openai/gpt-oss-20b": {
+      "calls": 3,
+      "costUsd": 0.001638,
+      "inputTokens": 7972,
+      "cachedTokens": 0,
+      "outputTokens": 785
+    },
+    "nvidia/mistralai/mistral-large-4-1t-a52b": {
+      "calls": 5,
+      "costUsd": 0,
+      "inputTokens": 3810,
+      "cachedTokens": 10368,
+      "outputTokens": 677
+    }
+  },
+  "totals": {
+    "cachedInputTokens": 10368,
+    "uncachedInputTokens": 11782,
+    "cacheWriteTokens": 0,
+    "outputTokens": 1462,
+    "cacheHitRate": 0.468,
+    "actualCostUsd": 0.001638,
+    "estimatedConfigACostUsd": 0.046383,
+    "estimatedSavingsUsd": 0.044745,
+    "estimatedCostNote": "ESTIMATE ONLY: Assumes Config A (google/gemini-3.5-flash) processed the same token volume with 70% implicit cache hit after turn 1."
+  },
+  "outcome": "pass"
+}

@@ -1,13 +1,13 @@
 # Copperline Pi Routing Policy (`POLICY.md`)
 
-**Policy Version:** `1.0.0`<br>
+**Policy Version:** `1.1.0`<br>
 **Spec Level:** `spec-anchored` (Böckeler 2025) — this file is the human-readable contract; [policy/copperline-policy.json](file:///d:/TRP/TRP_2%20Week%201/policy/copperline-policy.json) is the versioned machine-readable contract the runtime loads. The two must agree 1:1; a mismatch is a defect. Known code-parity gaps are disclosed in [KNOWN_GAPS.md](file:///d:/TRP/TRP_2%20Week%201/KNOWN_GAPS.md).<br>
 **Owner:** Copperline Internal Tooling Team<br>
 **Audience:** Engineering leadership, security/payments reviewers, and engineers using Pi.
 
 **Pinned platform:** Pi `@earendil-works/pi-coding-agent@1.8.0`, Harbor `0.28.0`, Harbor adapter `pi` (`harbor.agents.installed.pi:Pi`).
 
-**Routing defaults:** routing is enabled by default; the active engine is `rule-scorer`; the initial model is `google/gemini-3.5-flash-lite` at `medium`; the default pinned model is `google/gemini-4-hydrogen` at `medium`; the sub-task default is `groq/openai/gpt-oss-20b` at `medium`; every model's default effort is `medium` unless a rule raises it.
+**Routing defaults:** routing is enabled by default; the active engine is `rule-scorer`; the initial model is `google/gemini-3.5-flash-lite` at `medium`; the default pinned model is `google/gemini-3.5-flash` at `medium`; the sub-task default is `groq/openai/gpt-oss-20b` at `medium`; every model's default effort is `medium` unless a rule raises it.
 
 ---
 
@@ -46,14 +46,14 @@ Every LLM call must go to one of the models below. No unapproved model may be se
 
 | Tier | Model (`provider/id`) | Role | Allowed Effort | Input / CacheRead / Output (per 1M tokens) | Cache Rules | Max Prefix Limit |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Tier 3 (Frontier)** | `google/gemini-4-hydrogen` | Complex debugging, architecture, sensitive code, Config A baseline | `low`, `medium`, `high`, `xhigh` | `$1.50` / `$0.075` (`0.05×`) / `$7.50` | Implicit cache at `>= 4,096` tokens (~5m volatile TTL). **Changing effort invalidates cache.** | `900,000` |
-| **Tier 2 (Workhorse)** | `google/gemini-3.5-flash-lite` | Routine multi-file implementation & standard tests | `minimal`, `low`, `medium`, `high` | `$0.30` / `$0.03` (`0.10×`) / `$2.50` | Implicit cache at `>= 2,048` tokens (~5m TTL). **Changing effort invalidates cache.** | `900,000` |
+| **Tier 3 (Frontier)** | `google/gemini-3.5-flash` | Complex debugging, architecture, sensitive code, Config A baseline | `low`, `medium`, `high`, `xhigh` | `$1.50` / `$0.15` (`0.10×`) / `$9.00` | Implicit cache observed at `>= 8,192` tokens (~5m volatile TTL; 5.6K–6.4K missed). **Changing effort invalidates cache.** | `900,000` |
+| **Tier 2 (Workhorse)** | `google/gemini-3.5-flash-lite` | Routine multi-file implementation & standard tests | `minimal`, `low`, `medium`, `high` | `$0.30` / `$0.03` (`0.10×`) / `$2.50` | Implicit cache observed at `>= 4,096` tokens (~5m TTL; `<= 4,036` missed). **Changing effort invalidates cache.** | `900,000` |
 | **Tier 2 (Fallback)** | `nvidia/mistralai/mistral-large-4-1t-a52b` | Provider-outage fallback only (`primaryPool: false`) | `medium`, `high` | `$0.00` (free NIM prototyping endpoint) | Automatic prefix cache (`>= 1,024` tokens, ~5m TTL). Excluded from primary paid-cost optimization. | `200,000` |
 | **Tier 1 (Cheap/Fast)** | `groq/openai/gpt-oss-20b` | Small scoped edits, sub-tasks with short specs, Config B baseline | `low`, `medium`, `high` | `$0.17` / `$0.09` (`0.53×`) / `$0.36` | Best-effort prefix cache (`>= 1,024` tokens, 2h TTL). | **`4,500`** *(hard cap due to Groq 8,000 TPM free limit)* |
 
-**Price spread:** Tier 3 (`$1.50` / `$7.50`) vs. Tier 1 (`$0.17` / `$0.36`) is **`8.82×` on input** and **`20.83×` on output**.
+**Price spread:** Tier 3 (`$1.50` / `$9.00`) vs. Tier 1 (`$0.17` / `$0.36`) is **`8.82×` on input** and **`25.00×` on output**.
 
-**Model-pool compliance (source requirement):** the primary paid pool has **3 models across 2 providers** (`Google`, `Groq`); the full allowlist has **4 models across 3 providers**. On base input and output the priciest primary model is `8.82×` / `20.83×` the cheapest, satisfying the `≥ 3×` rule. The NVIDIA row is a free fallback (`primaryPool: false`) and is excluded from the paid spread. Cache-read rates are provider-specific: Tier 3's cache-read rate is lower than Tier 1's, so `SwitchCostModel` uses each model's actual rate instead of assuming one universal multiplier.
+**Model-pool compliance (source requirement):** the primary paid pool has **3 models across 2 providers** (`Google`, `Groq`); the full allowlist has **4 models across 3 providers**. On base input and output the priciest primary model is `8.82×` / `25.00×` the cheapest, satisfying the `≥ 3×` rule. The NVIDIA row is a free fallback (`primaryPool: false`) and is excluded from the paid spread. Cache-read rates are provider-specific: Tier 2/3 cache-read rates differ from Tier 1 (`0.10×` vs `0.53×`), so `SwitchCostModel` uses each model's actual rate instead of assuming one universal multiplier.
 
 **Cache-write assumption:** the Google and Groq rows are implicit/best-effort caches with `cacheWrite = 0`; a cold rebuild is billed at the target's base input rate. If a provider starts charging an explicit cache-write premium, set `pricesPer1M.cacheWrite` in the JSON and every stay/switch estimate updates automatically.
 
@@ -73,7 +73,7 @@ Every LLM call must go to one of the models below. No unapproved model may be se
 
 - **Trigger paths:** `payments/`, `auth/`, `billing/`, `crypto/`, `security/`, `.env`, `migrations/`.
 - **Matching:** normalize path separators (`\` → `/`), compare case-insensitively, and match path segments or file names. The check covers read/edit/write paths, shell command arguments, sub-task specs, and the task prompt. False positives are acceptable; false negatives are not.
-- **Effect:** sets `sensitivePathLock = true` for the remainder of the session. Forces **`Tier >= 3`** (`google/gemini-4-hydrogen`) with **effort `>= medium`**.
+- **Effect:** sets `sensitivePathLock = true` for the remainder of the session. Forces **`Tier >= 3`** (`google/gemini-3.5-flash`) with **effort `>= medium`**.
 - **Persistence:** the lock is not cleared by clean turns, compaction, a provider error, a cost ceiling, or a model switch.
 - **Override:** cannot be downgraded by engine advice, cost ceilings, clean-turn streaks, or `P4b`/`P2` fallbacks. Only an explicit engineer `P8` command can override it, and the override is recorded on the receipt.
 
@@ -85,7 +85,7 @@ Every LLM call must go to one of the models below. No unapproved model may be se
 
 1. **Command or Test Failure:** A non-zero shell exit code (`exitCode !== 0`) or test failure output steps up **+1 tier** immediately (`2` consecutive failures → **Tier 3**).
 2. **Edit Thrashing:** Editing the same file within `±15` lines `>= 2` times without an intervening test pass forces **Tier 3**.
-3. **Stalled Turns:** `>= 3` consecutive turns with no successful edit or test progress steps up **+1 tier**.
+3. **Stalled Turns:** `>= 5` consecutive turns with no successful edit or test progress steps up **+1 tier**.
 4. **Prefix / TPM Guardrail:** Whenever `prefixTokens > model.maxPrefixTokens` (e.g., `> 4,500` tokens on Groq `gpt-oss-20b`), policy immediately promotes to a model whose `maxPrefixTokens >= prefixTokens`.
 
 `P5` floors are not lowered by `P1`, `P2`, `P6`, or `P7`.
@@ -102,7 +102,7 @@ Stepping down to a cheaper tier is permitted **only when ALL 5 conditions hold**
 ### No-Switch Rules
 
 1. **Warm-Cache Hold:** If `isCacheWarm === true` and switching increases next-call cost (`switchEstimateUsd > stayEstimateUsd`) with `breakEvenTurns > 3`, reject the switch and stay.
-2. **Effort-Change Cache Gate:** On models where `effortChangeResetsCache === true` (`google/gemini-4-hydrogen`, `google/gemini-3.5-flash-lite`), an effort change invalidates the cache and must pass the same `SwitchCostModel` gate as a model switch.
+2. **Effort-Change Cache Gate:** On models where `effortChangeResetsCache === true` (`google/gemini-3.5-flash`, `google/gemini-3.5-flash-lite`), an effort change invalidates the cache and must pass the same `SwitchCostModel` gate as a model switch.
 3. **Cooldown Hold:** If `turnsSinceLastSwitch < 2` and no step-up, TPM guardrail, or sensitive-path rule fires, stay on the current model.
 4. **Active Floor Hold:** An active sensitive-path lock or step-up floor is itself a no-switch-to-cheaper rule. A cheaper model is not eligible until the floor is cleared or an explicit `P8` override is issued.
 
@@ -116,7 +116,7 @@ Stepping down to a cheaper tier is permitted **only when ALL 5 conditions hold**
 ## 6. Sub-Task Routing & Engineer Controls
 
 - **Level 2 Sub-Tasks:** Fresh-context sub-tasks receive a concise written spec (goal, relevant files, constraints, verification command) instead of parent history. Because their cache starts cold and prefix is usually small (`< 4,500` tokens), they default to **Tier 1 (`groq/openai/gpt-oss-20b`)**. If the spec touches sensitive paths, **Tier 3** is enforced; if the spec exceeds `4,500` tokens, policy promotes to a model whose cap fits.
-- **Session start:** routing begins at `routing.initialModel` (`google/gemini-3.5-flash-lite`) at `medium`. Config A's pinned model (`google/gemini-4-hydrogen`, `medium`) is the comparison baseline and the kill-switch target, not the default start.
+- **Session start:** routing begins at `routing.initialModel` (`google/gemini-3.5-flash-lite`) at `medium`. Config A's pinned model (`google/gemini-3.5-flash`, `medium`) is the comparison baseline and the kill-switch target, not the default start.
 - **Engine swap:** `routing.activeEngine` (or `/route engine <name>`) selects `rule-scorer` or `llm-classifier`. Swapping engines changes **advice only**; it requires no edit to this policy or to `PolicyEngine`.
 - **Transparency & Kill Switch:** Engineers can run `/route` at any time to see plain-English explanations of recent decisions, read the end-of-task cost receipt, or run `/route off` (pins to `routing.defaultPinnedModel`) or `/route pin <provider/model>` (pins to an allowlisted model). An unknown pin is rejected and the default is used. A `P8` pin is the only intentional way for an engineer to run below a floor; the receipt records `P8_KILL_SWITCH_PINNED` and the override.
 - **Receipt:** every task receipt reports policy version, engine, model mix, actual cost split into cached input / uncached input / output, cache hit rate, switch count, and the estimated cost of staying pinned to Config A, clearly labelled as an estimate.
@@ -129,3 +129,4 @@ Stepping down to a cheaper tier is permitted **only when ALL 5 conditions hold**
 - A policy change must be checked against past traces before it is used on a new run; `traces/` exists for that replay.
 - Held-out tasks are never used to tune thresholds. Tuning uses non-held-out `SWE-rebench` tasks only.
 - The runtime reads the JSON. If this document and the JSON disagree, the discrepancy is a defect to fix before the next run.
+- **Changelog (`1.0.0 -> 1.1.0`, Phase 4 freeze):** Replaced `google/gemini-4-hydrogen` (sustained `503 UNAVAILABLE` in Phase 0 and Phase 4 probes) with verified `google/gemini-3.5-flash` (`$1.50` in / `$0.15` cacheRead / `$9.00` out, `cache.minTokens: 8192` calibrated from 5.6K vs 10.8K live probes), calibrated `gemini-3.5-flash-lite` `cache.minTokens` to `4096` (4,036 missed vs 5,365 hit on `freezegun-582`), and tuned `stalledTurnsThreshold` from `3` to `5`.

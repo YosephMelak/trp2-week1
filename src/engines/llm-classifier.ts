@@ -121,10 +121,10 @@ export class LlmClassifierEngine implements DecisionEngine {
       const tier = parsed.tier ?? "standard";
       const suggestedModel =
         tier === "frontier"
-          ? "google/gemini-4-hydrogen"
+          ? this.policy.routing.defaultPinnedModel
           : tier === "cheap"
-          ? "groq/openai/gpt-oss-20b"
-          : "google/gemini-3.5-flash-lite";
+          ? this.policy.routing.subtaskDefaultModel
+          : this.policy.routing.initialModel;
       const suggestedEffort: EffortLevel =
         parsed.effort && ["low", "medium", "high"].includes(parsed.effort) ? parsed.effort : "medium";
       const advice: EngineAdvice = {

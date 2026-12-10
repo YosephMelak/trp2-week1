@@ -1,0 +1,9 @@
+=== Copperline Task Receipt (spulec__freezegun-582__NQQZK9z) ===
+Policy: v1.1.0 | Engine: rule-scorer | Calls: 8 (subtasks: 0) | Switches: 3 | Compactions: 0
+Model Mix:
+  - groq/openai/gpt-oss-20b: 3 call(s), $0.00164 (cached=0, in=7972, out=785)
+  - nvidia/mistralai/mistral-large-4-1t-a52b: 5 call(s), $0.00000 (cached=10368, in=3810, out=677)
+Cache Hit Rate: 46.8% (cached=10368, uncached=11782, out=1462)
+Actual Cost: $0.00164
+Estimated Cost if Pinned to Config A: $0.04638 [ESTIMATE]
+Estimated Savings vs. Config A: $0.04475 (ESTIMATE ONLY: Assumes Config A (google/gemini-3.5-flash) processed the same token volume with 70% implicit cache hit after turn 1.)

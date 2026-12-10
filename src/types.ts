@@ -231,6 +231,13 @@ export interface TaskReceipt {
   subtaskCalls: number;
   switches: number;
   compactions: number;
+  killSwitchOverrides: Array<{
+    turnIndex: number;
+    level: "call" | "subtask";
+    decision: string;
+    floorApplied: boolean;
+    overridden: boolean;
+  }>;
   modelMix: Record<string, { calls: number; costUsd: number; inputTokens: number; cachedTokens: number; outputTokens: number }>;
   totals: {
     cachedInputTokens: number;

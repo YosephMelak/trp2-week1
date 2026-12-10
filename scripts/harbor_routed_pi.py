@@ -26,7 +26,41 @@ _PROVIDER_KEY_VARS = (
 )
 
 
-class RoutedPi(Pi):
+class PinnedPi(Pi):
+    """
+    Harbor 0.28.0 Pi adapter subclass for pinned Config A / Config B baselines.
+    Forces nvm's METHOD=script installer (curl/OpenSSL) instead of git clone (GnuTLS)
+    so Debian 12 SWE-rebench containers do not fail with curl 56 GnuTLS EOF.
+    """
+
+    @staticmethod
+    @override
+    def name() -> str:
+        return "pi"
+
+    @override
+    async def exec_as_agent(
+        self,
+        environment: BaseEnvironment,
+        command: str,
+        env: dict[str, str] | None = None,
+        cwd: str | None = None,
+        timeout_sec: int | None = None,
+    ) -> Any:
+        merged_env = dict(env) if env is not None else None
+        if "nvm-sh/nvm" in command:
+            merged_env = dict(merged_env) if merged_env is not None else {}
+            merged_env.setdefault("METHOD", "script")
+        return await super().exec_as_agent(
+            environment,
+            command,
+            env=merged_env,
+            cwd=cwd,
+            timeout_sec=timeout_sec,
+        )
+
+
+class RoutedPi(PinnedPi):
     """
     Harbor 0.28.0 Pi adapter subclass that uploads the Copperline router plugin
     and policy into the task container, forwards all configured pool provider keys,
@@ -36,11 +70,6 @@ class RoutedPi(Pi):
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self._copperline_env: dict[str, str] = {}
-
-    @staticmethod
-    @override
-    def name() -> str:
-        return "pi"
 
     @override
     def build_cli_flags(self) -> str:

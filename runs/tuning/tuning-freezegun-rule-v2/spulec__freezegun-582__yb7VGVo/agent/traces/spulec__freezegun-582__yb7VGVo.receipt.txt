@@ -1,0 +1,8 @@
+=== Copperline Task Receipt (spulec__freezegun-582__yb7VGVo) ===
+Policy: v1.1.0 | Engine: rule-scorer | Calls: 30 (subtasks: 0) | Switches: 0 | Compactions: 0
+Model Mix:
+  - google/gemini-3.5-flash-lite: 30 call(s), $0.05301 (cached=237686, in=92613, out=7239)
+Cache Hit Rate: 72.0% (cached=237686, uncached=92613, out=7239)
+Actual Cost: $0.05301
+Estimated Cost if Pinned to Config A: $0.30527 [ESTIMATE]
+Estimated Savings vs. Config A: $0.25225 (ESTIMATE ONLY: Assumes Config A (google/gemini-3.5-flash) processed the same token volume with 70% implicit cache hit after turn 1.)

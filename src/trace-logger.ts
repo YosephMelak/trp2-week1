@@ -94,6 +94,7 @@ export class TraceLogger {
     let actualCostUsd = 0;
     let switches = 0;
     let subtaskCalls = 0;
+    const killSwitchOverrides: TaskReceipt["killSwitchOverrides"] = [];
 
     const configAModelKey = this.policy.routing.defaultPinnedModel;
     const configAModel = this.policy.models[configAModelKey];
@@ -102,6 +103,15 @@ export class TraceLogger {
     for (const rec of this.records) {
       if (rec.economics.switched) switches += 1;
       if (rec.level === "subtask") subtaskCalls += 1;
+      if (rec.policy.ruleFired === "P8_KILL_SWITCH_PINNED") {
+        killSwitchOverrides.push({
+          turnIndex: rec.turnIndex,
+          level: rec.level,
+          decision: rec.policy.decision,
+          floorApplied: rec.policy.floorApplied,
+          overridden: rec.policy.overridden,
+        });
+      }
 
       const u = rec.actualUsage;
       if (!u) continue;
@@ -149,6 +159,7 @@ export class TraceLogger {
       subtaskCalls,
       switches,
       compactions,
+      killSwitchOverrides,
       modelMix,
       totals: {
         cachedInputTokens,
@@ -198,9 +209,18 @@ export class TraceLogger {
           `  - ${m}: ${s.calls} call(s), $${s.costUsd.toFixed(5)} (cached=${s.cachedTokens}, in=${s.inputTokens}, out=${s.outputTokens})`,
       )
       .join("\n");
+    const p8Note =
+      receipt.killSwitchOverrides && receipt.killSwitchOverrides.length > 0
+        ? [
+            `Kill-Switch Overrides (P8_KILL_SWITCH_PINNED): ${receipt.killSwitchOverrides.length} call(s) -> ${receipt.killSwitchOverrides
+              .map((o) => `t=${o.turnIndex}[${o.level}]=${o.decision}(overridden=${o.overridden})`)
+              .join(", ")}`,
+          ]
+        : [];
     return [
       `=== Copperline Task Receipt (${receipt.runId}) ===`,
       `Policy: v${receipt.policyVersion} | Engine: ${receipt.engineName} | Calls: ${receipt.totalCalls} (subtasks: ${receipt.subtaskCalls}) | Switches: ${receipt.switches} | Compactions: ${receipt.compactions}`,
+      ...p8Note,
       `Model Mix:\n${mixLines || "  (no completed calls)"}`,
       `Cache Hit Rate: ${(receipt.totals.cacheHitRate * 100).toFixed(1)}% (cached=${receipt.totals.cachedInputTokens}, uncached=${receipt.totals.uncachedInputTokens}, out=${receipt.totals.outputTokens})`,
       `Actual Cost: $${receipt.totals.actualCostUsd.toFixed(5)}`,

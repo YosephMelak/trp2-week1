@@ -87,18 +87,24 @@ export async function runIsolatedSubtask(params: {
   extensionEntry?: string;
   /** Resolved policy JSON path handed to the child extension. */
   policyPath?: string;
+  /** Matched sensitive paths inherited from parent session so child stays locked. */
+  inheritedSensitivePaths?: string[];
   signal?: AbortSignal;
 }): Promise<SubtaskExecutionResult> {
-  const { spec, modelKey, effort, cwd, policy, extensionEntry, policyPath, signal } = params;
+  const { spec, modelKey, effort, cwd, policy, extensionEntry, policyPath, inheritedSensitivePaths, signal } = params;
   const args = buildSubtaskPiArgs({ spec, modelKey, effort, extensionEntry });
 
   const start = Date.now();
   const inv = getPiBinaryInvocation(args);
 
   // The child inherits the provider keys but gets its own trace/receipt ids so
-  // parent and child decision logs do not collide.
+  // parent and child decision logs do not collide or overwrite parent receipt.json.
   const childEnv: NodeJS.ProcessEnv = { ...process.env, COPPERLINE_ROUTER_CHILD: "1" };
+  delete childEnv.COPPERLINE_ROUTER_RECEIPT_PATH;
   if (policyPath) childEnv.COPPERLINE_POLICY_PATH = policyPath;
+  if (inheritedSensitivePaths && inheritedSensitivePaths.length > 0) {
+    childEnv.COPPERLINE_INHERITED_SENSITIVE_PATHS = inheritedSensitivePaths.join(",");
+  }
   childEnv.COPPERLINE_TASK_ID = `${process.env.COPPERLINE_TASK_ID ?? "subtask"}__child`;
   childEnv.COPPERLINE_RUN_ID = `${process.env.COPPERLINE_RUN_ID ?? "subtask"}__child-${Date.now()}`;
 

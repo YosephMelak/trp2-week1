@@ -1,0 +1,138 @@
+{
+    "schema_version": 1,
+    "id": "6a8d8437-7218-452e-8db2-5d5bbb0a9d20",
+    "task_name": "harbor-task",
+    "trial_name": "harbor-task__jrS6aZZ",
+    "trial_uri": "file:///D:/TRP/TRP2Week1/TRP_2%20Week%201/runs/phase4/pinned-smoke/harbor-task__jrS6aZZ",
+    "task_id": {
+        "path": "runs\\phase0\\harbor-task"
+    },
+    "source": null,
+    "task_checksum": "a1899a4e0ddf470233b8b5836deaebb8926109495cc52287cf02505de091c939",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": "runs\\phase0\\harbor-task",
+            "git_url": null,
+            "git_commit_id": null,
+            "name": null,
+            "ref": null,
+            "overwrite": false,
+            "download_dir": null,
+            "source": null
+        },
+        "trial_name": "harbor-task__jrS6aZZ",
+        "trials_dir": "runs\\phase4\\pinned-smoke",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": 3.0,
+        "environment_build_timeout_multiplier": 3.0,
+        "agent": {
+            "name": "scripts.harbor_routed_pi:PinnedPi",
+            "import_path": null,
+            "model_name": "groq/openai/gpt-oss-20b",
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "version": "1.8.0",
+                "reasoning_effort": "medium"
+            },
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "record": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "0f71e63c-8c54-48fd-bd3a-9b4e235a66cf",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "pi",
+        "version": "1.8.0",
+        "model_info": {
+            "name": "openai/gpt-oss-20b",
+            "provider": "groq"
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 2376,
+        "n_cache_tokens": 0,
+        "n_output_tokens": 64,
+        "cost_usd": 0.00042696000000000005,
+        "model_usage": {
+            "groq/openai/gpt-oss-20b": {
+                "n_input_tokens": 2376,
+                "n_cache_tokens": 0,
+                "n_output_tokens": 64,
+                "cost_usd": 0.00042696000000000005
+            }
+        },
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 1.0
+        }
+    },
+    "verifier_environment_mode": "shared",
+    "exception_info": null,
+    "started_at": "2026-12-10T13:16:34.976215Z",
+    "finished_at": "2026-12-10T13:19:45.845193Z",
+    "environment_setup": {
+        "started_at": "2026-12-10T13:16:35.271484Z",
+        "finished_at": "2026-12-10T13:16:49.217523Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-10T13:16:49.217523Z",
+        "finished_at": "2026-12-10T13:19:35.288999Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-10T13:19:35.288999Z",
+        "finished_at": "2026-12-10T13:19:37.643971Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-10T13:19:39.212500Z",
+        "finished_at": "2026-12-10T13:19:41.468503Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}

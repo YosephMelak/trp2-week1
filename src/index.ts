@@ -49,9 +49,11 @@ export default function copperlineRouterExtension(pi: ExtensionAPI) {
   const initialEngineName = process.env.COPPERLINE_ROUTER_ENGINE?.trim() || policy.routing.activeEngine;
   let engine: DecisionEngine = createDecisionEngine(initialEngineName, policy);
 
-  let killSwitchActive =
-    process.env.COPPERLINE_ROUTER_ENABLED === "false" || !policy.routing.enabledByDefault;
   let pinnedModelOverride: string | null = process.env.COPPERLINE_ROUTER_PIN?.trim() || null;
+  let killSwitchActive =
+    process.env.COPPERLINE_ROUTER_ENABLED === "false" ||
+    Boolean(pinnedModelOverride) ||
+    !policy.routing.enabledByDefault;
 
   let currentModelKey = policy.routing.initialModel;
   let currentEffort: EffortLevel = policy.routing.initialEffort;
@@ -79,15 +81,22 @@ export default function copperlineRouterExtension(pi: ExtensionAPI) {
     ctx: ExtensionContext,
     targetModelKey: string,
     targetEffort: EffortLevel,
-  ): Promise<void> {
+  ): Promise<boolean> {
+    let applied = true;
     if (targetModelKey !== currentModelKey) {
       const { provider, id } = splitModelKey(targetModelKey);
       const found = ctx.modelRegistry.find(provider, id);
-      if (found) {
+      if (!found) {
+        console.error(`[copperline] model '${targetModelKey}' not found in Pi modelRegistry; keeping '${currentModelKey}'.`);
+        applied = false;
+      } else {
         const ok = await pi.setModel(found);
         if (ok) {
           currentModelKey = targetModelKey;
           signals.recordSwitchApplied();
+        } else {
+          console.error(`[copperline] pi.setModel('${targetModelKey}') returned false; keeping '${currentModelKey}'.`);
+          applied = false;
         }
       }
     }
@@ -95,6 +104,7 @@ export default function copperlineRouterExtension(pi: ExtensionAPI) {
       pi.setThinkingLevel(targetEffort);
       currentEffort = pi.getThinkingLevel();
     }
+    return applied;
   }
 
   async function runRoutingCycle(ctx: ExtensionContext, level: "call" | "subtask", promptOverride?: string): Promise<PolicyDecision> {
@@ -160,21 +170,31 @@ export default function copperlineRouterExtension(pi: ExtensionAPI) {
       outcome: "pending",
     };
 
-    logger.recordDecision(record);
     if (decision.rejected) {
+      logger.recordDecision(record);
       const message = `[copperline] policy rejected call (${decision.ruleFired}): ${decision.reason}`;
       console.error(message);
+      if ((snap.sensitivePathLock || decision.ruleFired === "NO_MODEL_FITS_PREFIX") && typeof (ctx as any).abort === "function") {
+        (ctx as any).abort();
+      }
       throw new Error(message);
-    }
-    const shortLine = TraceLogger.formatShortDecision(record);
-    if (ctx.hasUI) {
-      ctx.ui.setStatus("copperline-router", `${decision.finalModel}:${decision.finalEffort} (${decision.ruleFired})`);
-    } else {
-      console.error(shortLine);
     }
 
     if (level === "call") {
-      await applyModelAndEffort(ctx, decision.finalModel, decision.finalEffort);
+      const applied = await applyModelAndEffort(ctx, decision.finalModel, decision.finalEffort);
+      if (!applied) {
+        record.policy.decision = `${currentModelKey}:${currentEffort}`;
+        record.economics.switched = false;
+        record.policy.reason = `${record.policy.reason}; [switch to ${decision.finalModel} not applied by Pi registry]`;
+      }
+    }
+
+    logger.recordDecision(record);
+    const shortLine = TraceLogger.formatShortDecision(record);
+    if (ctx.hasUI) {
+      ctx.ui.setStatus("copperline-router", `${record.policy.decision} (${decision.ruleFired})`);
+    } else {
+      console.error(shortLine);
     }
     return decision;
   }
@@ -184,6 +204,10 @@ export default function copperlineRouterExtension(pi: ExtensionAPI) {
   pi.on("session_start", (_event, ctx) => {
     costModel = new SwitchCostModel(policy);
     signals = new SignalTracker(policy);
+    const inherited = process.env.COPPERLINE_INHERITED_SENSITIVE_PATHS?.split(",").map((s) => s.trim()).filter(Boolean) ?? [];
+    if (inherited.length > 0) {
+      signals.activateSensitiveLock(inherited);
+    }
     traceLogger = null;
     latestOutcome = "unknown";
 
@@ -206,6 +230,9 @@ export default function copperlineRouterExtension(pi: ExtensionAPI) {
     const usage = ctx.getContextUsage();
     if (usage?.tokens) {
       signals.observePrefixTokens(usage.tokens);
+    } else {
+      const promptBytes = Buffer.byteLength(event.prompt ?? "", "utf8");
+      signals.observePrefixTokens(Math.max(1200, Math.round(promptBytes / 4) + 1100));
     }
     await runRoutingCycle(ctx, "call", event.prompt);
     return undefined; // Never rewrite systemPrompt or front prefix
@@ -362,34 +389,52 @@ export default function copperlineRouterExtension(pi: ExtensionAPI) {
         expectedOutput: params.expectedOutput ?? "Concise summary of findings or edits and test output.",
       };
 
-      const specText = `${spec.goal}\n${spec.relevantFiles.join("\n")}\n${spec.verificationCommand}`;
+      const specText = [
+        spec.goal,
+        ...spec.relevantFiles,
+        ...spec.constraints,
+        spec.verificationCommand,
+        spec.expectedOutput,
+      ].join("\n");
       signals.checkSensitiveText(specText);
       const snap = signals.snapshot();
 
-      // Fresh context = cold cache (~1,500 token spec)
-      const specTokensEst = Math.max(800, Math.round(Buffer.byteLength(specText, "utf8") / 4) + 900);
-      const subtaskEngineAdvice = await engine.suggest({
+      // Fresh context = cold cache (~1,150-token Pi system/tool base + spec); isolate from parent tool-call history & transient failure streaks
+      const specTokensEst = Math.max(1150, Math.round(Buffer.byteLength(specText, "utf8") / 4) + 1150);
+      const subtaskFeatures = {
         ...signals.toFeatures(policy.routing.subtaskDefaultModel, policy.routing.subtaskDefaultEffort),
         turnIndex: 0,
         prefixTokens: specTokensEst,
+        consecutiveFailures: 0,
+        testFailureDetected: false,
+        editThrashCount: 0,
+        stalledTurns: 0,
+        cleanTurnsStreak: policy.hysteresis.cleanTurnsForStepDown,
         promptPreview: spec.goal.slice(0, 1500),
         recentFiles: spec.relevantFiles,
-      });
+      };
+      const subtaskEngineAdvice = await engine.suggest(subtaskFeatures);
 
       const decision = policyEngine.evaluate({
-        advice: {
-          ...subtaskEngineAdvice,
-          suggestedModel: snap.sensitivePathLock
-            ? policy.routing.defaultPinnedModel
-            : policy.routing.subtaskDefaultModel,
-          suggestedEffort: policy.routing.subtaskDefaultEffort,
-          rationale: "Level 2 fresh-context sub-task creation (cold cache)",
-        },
+        advice: subtaskEngineAdvice,
         signals: {
           ...snap,
+          turnIndex: 0,
           prefixTokens: specTokensEst,
+          lastToolExitCode: null,
+          testFailureDetected: false,
+          consecutiveFailures: 0,
           cleanTurnsStreak: policy.hysteresis.cleanTurnsForStepDown,
+          editThrashCount: 0,
+          stalledTurns: 0,
+          consecutiveProviderErrors: 0,
+          lastCallLatencyMs: null,
           turnsSinceLastSwitch: policy.hysteresis.minTurnsBetweenSwitches,
+          compactionCount: 0,
+          compactionResetPending: false,
+          hasToolCallsInHistory: false,
+          promptPreview: spec.goal.slice(0, 1500),
+          recentFiles: spec.relevantFiles,
         },
         currentModel: policy.routing.subtaskDefaultModel,
         currentEffort: policy.routing.subtaskDefaultEffort,
@@ -417,7 +462,7 @@ export default function copperlineRouterExtension(pi: ExtensionAPI) {
         timestamp: new Date().toISOString(),
         engine: {
           name: subtaskEngineAdvice.engineName,
-          inputs: signals.toFeatures(decision.finalModel, decision.finalEffort),
+          inputs: subtaskFeatures,
           suggestedModel: subtaskEngineAdvice.suggestedModel,
           suggestedEffort: subtaskEngineAdvice.suggestedEffort,
           confidence: subtaskEngineAdvice.confidence,
@@ -466,8 +511,10 @@ export default function copperlineRouterExtension(pi: ExtensionAPI) {
         policy,
         extensionEntry: fileURLToPath(import.meta.url),
         policyPath: resolvePolicyPath(),
+        inheritedSensitivePaths: snap.sensitivePathLock ? snap.matchedSensitivePaths : undefined,
         signal,
       });
+      signals.observeSubtaskCost(runRes.usage.actualCostUsd);
       logger.attachUsageToLatest("subtask", runRes.usage);
 
       return {
