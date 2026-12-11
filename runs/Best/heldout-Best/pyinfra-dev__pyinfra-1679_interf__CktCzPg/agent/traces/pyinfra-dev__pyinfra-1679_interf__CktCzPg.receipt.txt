@@ -1,0 +1,8 @@
+=== Copperline Task Receipt (pyinfra-dev__pyinfra-1679_interf__CktCzPg) ===
+Policy: v1.1.0 | Engine: rule-scorer | Calls: 25 (subtasks: 0) | Switches: 0 | Compactions: 0
+Model Mix:
+  - google/gemini-3.5-flash-lite: 25 call(s), $0.12445 (cached=621770, in=157534, out=23416)
+Cache Hit Rate: 79.8% (cached=621770, uncached=157534, out=23416)
+Actual Cost: $0.12445
+Estimated Cost if Pinned to Config A: $0.66070 [ESTIMATE]
+Estimated Savings vs. Config A: $0.53624 (ESTIMATE ONLY: Assumes Config A (google/gemini-3.5-flash) processed the same token volume with 70% implicit cache hit after turn 1.)

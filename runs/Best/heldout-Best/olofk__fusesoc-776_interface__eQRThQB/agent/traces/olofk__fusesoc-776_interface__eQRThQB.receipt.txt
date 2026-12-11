@@ -1,0 +1,8 @@
+=== Copperline Task Receipt (olofk__fusesoc-776_interface__eQRThQB) ===
+Policy: v1.1.0 | Engine: rule-scorer | Calls: 17 (subtasks: 0) | Switches: 0 | Compactions: 0
+Model Mix:
+  - google/gemini-3.5-flash-lite: 17 call(s), $0.04279 (cached=163025, in=74175, out=6261)
+Cache Hit Rate: 68.7% (cached=163025, uncached=74175, out=6261)
+Actual Cost: $0.04279
+Estimated Cost if Pinned to Config A: $0.19932 [ESTIMATE]
+Estimated Savings vs. Config A: $0.15653 (ESTIMATE ONLY: Assumes Config A (google/gemini-3.5-flash) processed the same token volume with 70% implicit cache hit after turn 1.)

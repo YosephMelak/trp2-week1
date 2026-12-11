@@ -1,0 +1,97 @@
+Inference credentials: 1 mappings across 5 trials
+pi / native default (5 trials): native authentication; base URL=unknown (configured/default); API format=Agent/SDK default (unknown)
+Skipping image OS validation for hb__a0bce4e5daa5e2f1d248171de03d56a0: docker inspect returned 1
+Running command: set -euo pipefail; curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.2/install.sh | env -u NODE_VERSION bash && export NVM_DIR="$HOME/.nvm" && \. "$NVM_DIR/nvm.sh" || true && command -v nvm &>/dev/null || { echo 'Error: NVM failed to load' >&2; exit 1; } && nvm install 22 && nvm alias default 22 && npm -v && npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0 && pi --version
+Command outputs captured
+Running command: mkdir -p /tmp/harbor-pi-agent/extensions/copperline-router/engines /logs/agent/traces
+Command outputs captured
+Running command: pi_instruction_49d1e6c18ae7442fb1e4817f46860078="$PI_INSTRUCTION_49D1E6C18AE7442FB1E4817F46860078"; unset PI_INSTRUCTION_49D1E6C18AE7442FB1E4817F46860078; . ~/.nvm/nvm.sh; mkdir -p /logs/agent/pi/sessions && { status=$(exec 3>&1; { printf "%s" "$pi_instruction_49d1e6c18ae7442fb1e4817f46860078" | pi --print --mode json --session-dir /logs/agent/pi/sessions --model google/gemini-3.5-flash-lite --thinking medium --extension /tmp/harbor-pi-agent/extensions/copperline-router/index.ts 3>&- 2>&1; echo "$?" >&3; } | node -e 'const fs = require("node:fs");
+const lines = require("node:readline").createInterface({
+    input: process.stdin, crlfDelay: Infinity,
+});
+lines.on("line", line => {
+    let type;
+    try { type = JSON.parse(line)?.type; } catch { /* plain-text diagnostic */ }
+    if (type !== "message_update" && type !== "tool_execution_update") {
+        fs.writeFileSync(1, line + "\n");
+    }
+});' 3>&- > /logs/agent/pi.txt) || status=$?; if [ "$status" != 0 ]; then tail -c 8192 /logs/agent/pi.txt >&2; exit "${status:-1}"; fi; }
+Command outputs captured
+Wrote Pi trajectory to D:\TRP\TRP2Week1\TRP_2 Week 1\runs\Best\heldout-Best\copier-org__copier-2646__ag6TgRP\agent\trajectory.json
+Collecting main service artifacts
+Skipping image OS validation for hb__d57f697c3429cbf93904b920530cb4df: docker inspect returned 1
+Running command: set -euo pipefail; curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.2/install.sh | env -u NODE_VERSION bash && export NVM_DIR="$HOME/.nvm" && \. "$NVM_DIR/nvm.sh" || true && command -v nvm &>/dev/null || { echo 'Error: NVM failed to load' >&2; exit 1; } && nvm install 22 && nvm alias default 22 && npm -v && npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0 && pi --version
+Command outputs captured
+Running command: mkdir -p /tmp/harbor-pi-agent/extensions/copperline-router/engines /logs/agent/traces
+Command outputs captured
+Running command: pi_instruction_19556898ba4c4225a82f2d21b178b7c1="$PI_INSTRUCTION_19556898BA4C4225A82F2D21B178B7C1"; unset PI_INSTRUCTION_19556898BA4C4225A82F2D21B178B7C1; . ~/.nvm/nvm.sh; mkdir -p /logs/agent/pi/sessions && { status=$(exec 3>&1; { printf "%s" "$pi_instruction_19556898ba4c4225a82f2d21b178b7c1" | pi --print --mode json --session-dir /logs/agent/pi/sessions --model google/gemini-3.5-flash-lite --thinking medium --extension /tmp/harbor-pi-agent/extensions/copperline-router/index.ts 3>&- 2>&1; echo "$?" >&3; } | node -e 'const fs = require("node:fs");
+const lines = require("node:readline").createInterface({
+    input: process.stdin, crlfDelay: Infinity,
+});
+lines.on("line", line => {
+    let type;
+    try { type = JSON.parse(line)?.type; } catch { /* plain-text diagnostic */ }
+    if (type !== "message_update" && type !== "tool_execution_update") {
+        fs.writeFileSync(1, line + "\n");
+    }
+});' 3>&- > /logs/agent/pi.txt) || status=$?; if [ "$status" != 0 ]; then tail -c 8192 /logs/agent/pi.txt >&2; exit "${status:-1}"; fi; }
+Command outputs captured
+Wrote Pi trajectory to D:\TRP\TRP2Week1\TRP_2 Week 1\runs\Best\heldout-Best\olofk__fusesoc-776_interface__eQRThQB\agent\trajectory.json
+Collecting main service artifacts
+Skipping image OS validation for hb__1512c8c062012f25805d22a90ae87d49: docker inspect returned 1
+Running command: set -euo pipefail; curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.2/install.sh | env -u NODE_VERSION bash && export NVM_DIR="$HOME/.nvm" && \. "$NVM_DIR/nvm.sh" || true && command -v nvm &>/dev/null || { echo 'Error: NVM failed to load' >&2; exit 1; } && nvm install 22 && nvm alias default 22 && npm -v && npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0 && pi --version
+Command outputs captured
+Running command: mkdir -p /tmp/harbor-pi-agent/extensions/copperline-router/engines /logs/agent/traces
+Command outputs captured
+Running command: pi_instruction_636029e1a9ab4dd4bd56edd445daf58e="$PI_INSTRUCTION_636029E1A9AB4DD4BD56EDD445DAF58E"; unset PI_INSTRUCTION_636029E1A9AB4DD4BD56EDD445DAF58E; . ~/.nvm/nvm.sh; mkdir -p /logs/agent/pi/sessions && { status=$(exec 3>&1; { printf "%s" "$pi_instruction_636029e1a9ab4dd4bd56edd445daf58e" | pi --print --mode json --session-dir /logs/agent/pi/sessions --model google/gemini-3.5-flash-lite --thinking medium --extension /tmp/harbor-pi-agent/extensions/copperline-router/index.ts 3>&- 2>&1; echo "$?" >&3; } | node -e 'const fs = require("node:fs");
+const lines = require("node:readline").createInterface({
+    input: process.stdin, crlfDelay: Infinity,
+});
+lines.on("line", line => {
+    let type;
+    try { type = JSON.parse(line)?.type; } catch { /* plain-text diagnostic */ }
+    if (type !== "message_update" && type !== "tool_execution_update") {
+        fs.writeFileSync(1, line + "\n");
+    }
+});' 3>&- > /logs/agent/pi.txt) || status=$?; if [ "$status" != 0 ]; then tail -c 8192 /logs/agent/pi.txt >&2; exit "${status:-1}"; fi; }
+Command outputs captured
+Wrote Pi trajectory to D:\TRP\TRP2Week1\TRP_2 Week 1\runs\Best\heldout-Best\pyinfra-dev__pyinfra-1679_interf__CktCzPg\agent\trajectory.json
+Collecting main service artifacts
+Skipping image OS validation for hb__2afc6f7942392f324530d47458610a33: docker inspect returned 1
+Running command: set -euo pipefail; curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.2/install.sh | env -u NODE_VERSION bash && export NVM_DIR="$HOME/.nvm" && \. "$NVM_DIR/nvm.sh" || true && command -v nvm &>/dev/null || { echo 'Error: NVM failed to load' >&2; exit 1; } && nvm install 22 && nvm alias default 22 && npm -v && npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0 && pi --version
+Command outputs captured
+Running command: mkdir -p /tmp/harbor-pi-agent/extensions/copperline-router/engines /logs/agent/traces
+Command outputs captured
+Running command: pi_instruction_9e58a9363449423dbbc3c34e1fabd9f7="$PI_INSTRUCTION_9E58A9363449423DBBC3C34E1FABD9F7"; unset PI_INSTRUCTION_9E58A9363449423DBBC3C34E1FABD9F7; . ~/.nvm/nvm.sh; mkdir -p /logs/agent/pi/sessions && { status=$(exec 3>&1; { printf "%s" "$pi_instruction_9e58a9363449423dbbc3c34e1fabd9f7" | pi --print --mode json --session-dir /logs/agent/pi/sessions --model google/gemini-3.5-flash-lite --thinking medium --extension /tmp/harbor-pi-agent/extensions/copperline-router/index.ts 3>&- 2>&1; echo "$?" >&3; } | node -e 'const fs = require("node:fs");
+const lines = require("node:readline").createInterface({
+    input: process.stdin, crlfDelay: Infinity,
+});
+lines.on("line", line => {
+    let type;
+    try { type = JSON.parse(line)?.type; } catch { /* plain-text diagnostic */ }
+    if (type !== "message_update" && type !== "tool_execution_update") {
+        fs.writeFileSync(1, line + "\n");
+    }
+});' 3>&- > /logs/agent/pi.txt) || status=$?; if [ "$status" != 0 ]; then tail -c 8192 /logs/agent/pi.txt >&2; exit "${status:-1}"; fi; }
+Command outputs captured
+Wrote Pi trajectory to D:\TRP\TRP2Week1\TRP_2 Week 1\runs\Best\heldout-Best\sigma67__ytmusicapi-909_interfac__jDxJqLf\agent\trajectory.json
+Collecting main service artifacts
+Skipping image OS validation for hb__55fa1bb14bebe3a91cdcd46eae4152bd: docker inspect returned 1
+Running command: set -euo pipefail; curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.2/install.sh | env -u NODE_VERSION bash && export NVM_DIR="$HOME/.nvm" && \. "$NVM_DIR/nvm.sh" || true && command -v nvm &>/dev/null || { echo 'Error: NVM failed to load' >&2; exit 1; } && nvm install 22 && nvm alias default 22 && npm -v && npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0 && pi --version
+Command outputs captured
+Running command: mkdir -p /tmp/harbor-pi-agent/extensions/copperline-router/engines /logs/agent/traces
+Command outputs captured
+Running command: pi_instruction_b2b4260d242848bfb691be85ce01a7ce="$PI_INSTRUCTION_B2B4260D242848BFB691BE85CE01A7CE"; unset PI_INSTRUCTION_B2B4260D242848BFB691BE85CE01A7CE; . ~/.nvm/nvm.sh; mkdir -p /logs/agent/pi/sessions && { status=$(exec 3>&1; { printf "%s" "$pi_instruction_b2b4260d242848bfb691be85ce01a7ce" | pi --print --mode json --session-dir /logs/agent/pi/sessions --model google/gemini-3.5-flash-lite --thinking medium --extension /tmp/harbor-pi-agent/extensions/copperline-router/index.ts 3>&- 2>&1; echo "$?" >&3; } | node -e 'const fs = require("node:fs");
+const lines = require("node:readline").createInterface({
+    input: process.stdin, crlfDelay: Infinity,
+});
+lines.on("line", line => {
+    let type;
+    try { type = JSON.parse(line)?.type; } catch { /* plain-text diagnostic */ }
+    if (type !== "message_update" && type !== "tool_execution_update") {
+        fs.writeFileSync(1, line + "\n");
+    }
+});' 3>&- > /logs/agent/pi.txt) || status=$?; if [ "$status" != 0 ]; then tail -c 8192 /logs/agent/pi.txt >&2; exit "${status:-1}"; fi; }
+Wrote Pi trajectory to D:\TRP\TRP2Week1\TRP_2 Week 1\runs\Best\heldout-Best\nesquena__hermes-webui-330_inter__zM4WwW7\agent\trajectory.json
+Collecting main service artifacts
+Not retrying trial because an error is excluded by the retry policy

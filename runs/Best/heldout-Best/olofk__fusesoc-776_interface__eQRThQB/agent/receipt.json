@@ -1,0 +1,32 @@
+{
+  "taskId": "olofk__fusesoc-776_interface__eQRThQB",
+  "runId": "olofk__fusesoc-776_interface__eQRThQB",
+  "policyVersion": "1.1.0",
+  "engineName": "rule-scorer",
+  "totalCalls": 17,
+  "subtaskCalls": 0,
+  "switches": 0,
+  "compactions": 0,
+  "killSwitchOverrides": [],
+  "modelMix": {
+    "google/gemini-3.5-flash-lite": {
+      "calls": 17,
+      "costUsd": 0.042795,
+      "inputTokens": 74175,
+      "cachedTokens": 163025,
+      "outputTokens": 6261
+    }
+  },
+  "totals": {
+    "cachedInputTokens": 163025,
+    "uncachedInputTokens": 74175,
+    "cacheWriteTokens": 0,
+    "outputTokens": 6261,
+    "cacheHitRate": 0.687,
+    "actualCostUsd": 0.042795,
+    "estimatedConfigACostUsd": 0.199323,
+    "estimatedSavingsUsd": 0.156528,
+    "estimatedCostNote": "ESTIMATE ONLY: Assumes Config A (google/gemini-3.5-flash) processed the same token volume with 70% implicit cache hit after turn 1."
+  },
+  "outcome": "error"
+}

@@ -1,0 +1,48 @@
+{
+    "schema_version": 1,
+    "id": "e13b62d3-1e35-49f8-9b20-817ac39a95b0",
+    "started_at": "2026-12-11T15:08:19.990739",
+    "updated_at": "2026-12-11T16:15:15.304576",
+    "finished_at": "2026-12-11T16:15:15.304576",
+    "n_total_trials": 5,
+    "stats": {
+        "n_completed_trials": 5,
+        "n_errored_trials": 1,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "pi__openai/gpt-oss-20b__swe-rebench/swe-rebench-leaderboard": {
+                "n_trials": 5,
+                "n_errors": 1,
+                "metrics": [
+                    {
+                        "mean": 0.0
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {
+                    "reward": {
+                        "0.0": [
+                            "copier-org__copier-2646__eTcRXmL",
+                            "olofk__fusesoc-776_interface__DXoz5te",
+                            "pyinfra-dev__pyinfra-1679_interf__PvxH7a8",
+                            "sigma67__ytmusicapi-909_interfac__JWPeXBH",
+                            "nesquena__hermes-webui-330_inter__HYg6Fnv"
+                        ]
+                    }
+                },
+                "exception_stats": {
+                    "AgentTimeoutError": [
+                        "pyinfra-dev__pyinfra-1679_interf__PvxH7a8"
+                    ]
+                }
+            }
+        },
+        "n_input_tokens": 28920,
+        "n_cache_tokens": 512,
+        "n_output_tokens": 1020,
+        "cost_usd": 0.005242640000000001
+    }
+}

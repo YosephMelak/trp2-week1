@@ -48,6 +48,11 @@ class PinnedPi(Pi):
         timeout_sec: int | None = None,
     ) -> Any:
         merged_env = dict(env) if env is not None else None
+        if merged_env is not None:
+            for key in _PROVIDER_KEY_VARS:
+                val = os.environ.get(key, "").strip()
+                if val:
+                    merged_env.setdefault(key, val)
         if "nvm-sh/nvm" in command:
             merged_env = dict(merged_env) if merged_env is not None else {}
             merged_env.setdefault("METHOD", "script")

@@ -1,0 +1,6 @@
+{"type":"session","version":3,"id":"01a2663a-b3b1-731c-87ab-fa7d975ca4a2","timestamp":"2026-12-11T17:50:52.849Z","cwd":"/testbed"}
+No API key found for google.
+
+Use /login to log into a provider via OAuth or API key. See:
+  /root/.nvm/versions/node/v22.24.0/lib/node_modules/@earendil-works/pi-coding-agent/docs/providers.md
+  /root/.nvm/versions/node/v22.24.0/lib/node_modules/@earendil-works/pi-coding-agent/docs/models.md

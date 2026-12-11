@@ -1,0 +1,52 @@
+{
+    "schema_version": 1,
+    "id": "7be0f84c-d1ae-4460-926a-93e6adc6cf3f",
+    "started_at": "2026-12-11T20:40:49.929327",
+    "updated_at": "2026-12-11T20:56:05.857860",
+    "finished_at": "2026-12-11T20:56:05.857860",
+    "n_total_trials": 5,
+    "stats": {
+        "n_completed_trials": 5,
+        "n_errored_trials": 5,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "pi__google/gemini-3.5-flash__swe-rebench/swe-rebench-leaderboard": {
+                "n_trials": 5,
+                "n_errors": 5,
+                "metrics": [
+                    {
+                        "mean": 0.0
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {
+                    "reward": {
+                        "0.0": [
+                            "copier-org__copier-2646__rzNphuC",
+                            "olofk__fusesoc-776_interface__Y8oAFa6",
+                            "pyinfra-dev__pyinfra-1679_interf__2zhKvRg",
+                            "sigma67__ytmusicapi-909_interfac__tRwNtJG",
+                            "nesquena__hermes-webui-330_inter__isb7872"
+                        ]
+                    }
+                },
+                "exception_stats": {
+                    "NonZeroAgentExitCodeError": [
+                        "copier-org__copier-2646__rzNphuC",
+                        "olofk__fusesoc-776_interface__Y8oAFa6",
+                        "pyinfra-dev__pyinfra-1679_interf__2zhKvRg",
+                        "sigma67__ytmusicapi-909_interfac__tRwNtJG",
+                        "nesquena__hermes-webui-330_inter__isb7872"
+                    ]
+                }
+            }
+        },
+        "n_input_tokens": 0,
+        "n_cache_tokens": 0,
+        "n_output_tokens": 0,
+        "cost_usd": null
+    }
+}

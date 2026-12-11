@@ -383,9 +383,9 @@ def build_markdown(
 
     if heldout_ids:
         lines.append(f"Held-out coverage check (`HELDOUT.md` = {len(heldout_ids)} task(s)):")
-        heldout_set = set(heldout_ids)
+        heldout_set = {item.split("/")[-1] for item in heldout_ids}
         for config in configs:
-            seen = {r["task"] for r in results[config]["rows"]}
+            seen = {r["task"].split("/")[-1] for r in results[config]["rows"]}
             missing = sorted(heldout_set - seen)
             extra = sorted(seen - heldout_set)
             status = "complete" if not missing and not extra else f"missing={len(missing)}, extra={len(extra)}"

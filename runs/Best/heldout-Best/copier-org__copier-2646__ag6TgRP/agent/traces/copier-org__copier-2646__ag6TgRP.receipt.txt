@@ -1,0 +1,8 @@
+=== Copperline Task Receipt (copier-org__copier-2646__ag6TgRP) ===
+Policy: v1.1.0 | Engine: rule-scorer | Calls: 1 (subtasks: 0) | Switches: 1 | Compactions: 0
+Model Mix:
+  - groq/openai/gpt-oss-20b: 1 call(s), $0.00000 (cached=0, in=0, out=0)
+Cache Hit Rate: 0.0% (cached=0, uncached=0, out=0)
+Actual Cost: $0.00000
+Estimated Cost if Pinned to Config A: $0.00000 [ESTIMATE]
+Estimated Savings vs. Config A: $0.00000 (ESTIMATE ONLY: Assumes Config A (google/gemini-3.5-flash) processed the same token volume with 70% implicit cache hit after turn 1.)

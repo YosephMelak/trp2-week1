@@ -1,0 +1,32 @@
+{
+  "taskId": "pyinfra-dev__pyinfra-1679_interf__CktCzPg",
+  "runId": "pyinfra-dev__pyinfra-1679_interf__CktCzPg",
+  "policyVersion": "1.1.0",
+  "engineName": "rule-scorer",
+  "totalCalls": 25,
+  "subtaskCalls": 0,
+  "switches": 0,
+  "compactions": 0,
+  "killSwitchOverrides": [],
+  "modelMix": {
+    "google/gemini-3.5-flash-lite": {
+      "calls": 25,
+      "costUsd": 0.124453,
+      "inputTokens": 157534,
+      "cachedTokens": 621770,
+      "outputTokens": 23416
+    }
+  },
+  "totals": {
+    "cachedInputTokens": 621770,
+    "uncachedInputTokens": 157534,
+    "cacheWriteTokens": 0,
+    "outputTokens": 23416,
+    "cacheHitRate": 0.798,
+    "actualCostUsd": 0.124453,
+    "estimatedConfigACostUsd": 0.660698,
+    "estimatedSavingsUsd": 0.536245,
+    "estimatedCostNote": "ESTIMATE ONLY: Assumes Config A (google/gemini-3.5-flash) processed the same token volume with 70% implicit cache hit after turn 1."
+  },
+  "outcome": "pass"
+}

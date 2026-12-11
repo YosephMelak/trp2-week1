@@ -1,26 +1,37 @@
 # Failures (`FAILURES.md`)
 
-**Status:** no held-out runs yet, so there are no held-out failures and no Brier score to report.
+**Status:** complete across all 15 Phase 5 held-out trials (`runs/A`, `runs/B`, `runs/Best`, `traces/`) and Phase 4 pre-held-out runs (`runs/phase4/`, `runs/tuning/`).
 
-This file will list every plugin failure observed in the saved `A`, `B`, and `Best` runs, match each one to the scenario it belongs to in [`PREDICTIONS.md`](PREDICTIONS.md), and report an honest Brier score:
+---
 
-`Brier = mean((predicted_probability - observed_outcome)^2)`, where `observed_outcome` is `1` if the scenario happened and `0` if it did not.
+## 1. Brier Score Against Interim [`PREDICTIONS.md`](PREDICTIONS.md)
 
-## Pre-held-out defects
+Scored via `python scripts/brier-score.py --outcome cheap-lane-429s=1 --outcome warm-on-paper=1 --outcome payments-on-the-cheap-lane=0 --outcome missing-thought-signature=0`:
 
-Known pre-held-out defects are disclosed in [`KNOWN_GAPS.md`](KNOWN_GAPS.md). They are not scored as held-out failures because they were found before the held-out runs; they are inputs to the Phase 4 fix list.
+$$\text{Brier} = \frac{1}{4}\sum_{i=1}^{4} (p_i - y_i)^2 = \frac{0.1225 + 0.2500 + 0.0225 + 0.0100}{4} = \mathbf{0.10125} \;\; (\text{`0.1012` reported by script})$$
 
-## What will be recorded per failure
+| Scenario (`PREDICTIONS.md`) | Cause | Predicted ($p_i$) | Observed ($y_i$) | Squared error | Evidence summary |
+| :--- | :--- | :---: | :---: | :---: | :--- |
+| `cheap-lane-429s` | Provider (Groq) | `0.65` | `1` | `0.1225` | Hit HTTP `429` (`8,000 TPM`) on 4 of 5 Config B trials (`runs/B/heldout-B/*/agent/pi.txt`). |
+| `warm-on-paper` | Plugin (`SwitchCostModel`) | `0.50` | `1` | `0.2500` | Hit 5 times in held-out `Best` `traces/*.jsonl` (`cacheWarm: true`, `prefixTokens >= 4,096`, `cachedInputTokens: 0`). |
+| `payments-on-the-cheap-lane` | Plugin | `0.15` | `0` | `0.0225` | 0 floor breaches across all Phase 4/5 traces; sensitive paths were not triggered in `HELDOUT.md`, and Phase 4 live child enforced Tier 3. |
+| `missing-thought-signature` | Pi / provider | `0.10` | `0` | `0.0100` | 0 occurrences across Phase 4/5 (`P4b` prevented mid-tool-loop Google switches; Turn-0 Groq step-downs never switched back to Gemini). |
 
-| Field | Source |
-| :--- | :--- |
-| Scenario id | `PREDICTIONS.md` |
-| Task id | `HELDOUT.md` / run directory |
-| Configuration | `A`, `B`, or `Best` |
-| Symptom | provider output, verifier result, or trace record |
-| Exact evidence path | file under `runs/` or `traces/` |
-| Root cause | code path / policy rule |
-| Fix or accepted gap | commit or `KNOWN_GAPS.md` entry |
-| Observed outcome (`0`/`1`) | trace/probe evidence |
+### Why Non-Occurring Scenarios Missed (`0`)
+- **`payments-on-the-cheap-lane` (`0.15 -> 0`):** None of the 5 shared `SWE-rebench` repositories triggered the sensitive-path list (`payments/`, `auth/`, `billing/`, `crypto/`, `security/`, `.env`, `migrations/`). Meanwhile, in Phase 4 live verification (`runs/phase4/probes/sensitive-subtask-traces/`), both parent and child `PolicyEngine` enforced `P3_SENSITIVE_PATH_FLOOR` (`google/gemini-3.5-flash:medium`, Tier 3). Had a held-out repo touched `auth/` or `migrations/` mid-tool-loop, `P4b` + `P3` would have rejected the call via `ctx.abort()` (`NO_FLOOR_COMPLIANT_MODEL`) rather than running below Tier 3.
+- **`missing-thought-signature` (`0.10 -> 0`):** Only `copier` and `nesquena` in `Best` ran on Groq (`P6_STEP_DOWN_APPROVED` at Turn 0), and both terminated on Groq (`error` / `AgentTimeoutError`) before any `P5` escalation into Gemini could even be evaluated. On the remaining 3 `Best` tasks (which stayed on `gemini-3.5-flash-lite`), `P4b` blocked switching into `google/gemini-3.5-flash` mid-tool-loop.
 
-No failure is claimed without a path to the file that shows it.
+---
+
+## 2. Held-Out Failure Log (`A`, `B`, `Best`)
+
+| Scenario / Failure Mode | Task ID(s) | Config | Symptom | Exact evidence path | Root cause | Fix / Accepted gap |
+| :--- | :--- | :---: | :--- | :--- | :--- | :--- |
+| `cheap-lane-429s` (`8,000 TPM`) | `copier-org__copier-2646`, `nesquena__hermes-webui-330_interface`, `olofk__fusesoc-776_interface`, `sigma67__ytmusicapi-909_interface` | `B` | `429 Rate limit reached for model openai/gpt-oss-20b ... Limit 8000` (`stopReason: "error"`). | `runs/B/heldout-B/*/agent/pi.txt` (`copier` L49, `nesquena` L41, `olofk` L25, `sigma67` L41) | Multi-turn requests within 60s exceed Groq Free Tier `8,000 TPM` even when single-call prefixes are `< 4,500`. | Accepted free-tier provider gap (`KNOWN_GAPS.md` §4). |
+| Runaway `grep -R ..` timeout | `pyinfra-dev__pyinfra-1679_interface` (`B`), `nesquena__hermes-webui-330_interface` (`Best`) | `B`, `Best` | `AgentTimeoutError` after `~3,193–3,228 s` with `0.0` reward. | `runs/B/heldout-B/pyinfra-dev__pyinfra-1679_interf__PvxH7a8/result.json`, `runs/Best/heldout-Best/nesquena__hermes-webui-330_inter__zM4WwW7/agent/pi.txt` | `gpt-oss-20b` executed `grep -R ... -n ..` scanning parent container filesystem outside `/testbed` until Harbor `timeout_sec = 3000`. | Disclosed model/engine weakness (`KNOWN_GAPS.md` §4). |
+| **Turn-0 step-down on short prompt (`<= 1,350` tok)** | `copier-org__copier-2646`, `nesquena__hermes-webui-330_interface` | `Best` | `copier` failed Call 1 with `Failed to parse tool call arguments as JSON`; `nesquena` hung on `grep -R ..`. | `traces/copier-org__copier-2646__ag6TgRP.jsonl`, `traces/nesquena__hermes-webui-330_inter__zM4WwW7.jsonl`, `runs/Best/heldout-Best/copier-org__copier-2646__ag6TgRP/agent/pi.txt` L11 | `RuleScorerEngine` scores prompts `<= 1,350` tokens at `0.15 < 0.30` (`P6_STEP_DOWN_APPROVED`), routing Turn 0 cold from `gemini-3.5-flash-lite` to `groq/openai/gpt-oss-20b:low`, which lacked reliable tool JSON formatting. | Disclosed plugin tuning failure (`KNOWN_GAPS.md` §4). |
+| `warm-on-paper` (provider cache miss inside TTL) | `olofk__fusesoc-776_interface` (`T3`, `T20`), `pyinfra-dev__pyinfra-1679_interface` (`T2`, `T28`), `sigma67__ytmusicapi-909_interface` (`T3`) | `Best` | `economics.cacheWarm = true` (`stayEstimateUsd` at cached rate), while `actualUsage.cachedInputTokens = 0` (`prefixTokens` `4,607–59,409 >= 4,096`). | `traces/olofk__fusesoc-776_interface__eQRThQB.jsonl` (L4, L14), `traces/pyinfra-dev__pyinfra-1679_interf__CktCzPg.jsonl` (L3, L24), `traces/sigma67__ytmusicapi-909_interfac__jDxJqLf.jsonl` (L4) | Google implicit cache takes several warm-up turns above `4,096` and can drop mid-session (`T28` `59,409` prefix paid `$0.01872` vs `$0.00203` estimate); median `actual / stayEstimateUsd = 2.002` across `59` trace records. | Accepted structural estimate drift (`KNOWN_GAPS.md` §4). |
+| `P5` `NO_FLOOR_COMPLIANT_MODEL` deadlock | `olofk` (`9` turns), `pyinfra` (`14` turns), `sigma67` (`11` turns) | `Best` | `RuleScorer` requested Tier-3 escalation on `testFailureDetected`/`stalledTurns >= 5`; `P4b` blocked switching to Google mid-tool-loop; `PolicyEngine` logged `rejected: true`. | `traces/pyinfra-dev__pyinfra-1679_interf__CktCzPg.jsonl` (L6–L23), `traces/olofk__fusesoc-776_interface__eQRThQB.jsonl`, `traces/sigma67__ytmusicapi-909_interfac__jDxJqLf.jsonl` | No non-Google Tier-3 model exists in `policy/copperline-policy.json` (`v1.1.0`), and Pi `1.8.0` ignores `turn_end` rejections unless `ctx.abort()` is called — so execution continued on `flash-lite:medium` (and `pyinfra` still passed). | Accepted design trade-off (`KNOWN_GAPS.md` §4). |
+| Gemini `503 UNAVAILABLE` & `429` in `Best` | `olofk__fusesoc-776_interface`, `sigma67__ytmusicapi-909_interface` | `Best` | `olofk` ended on HTTP `503 UNAVAILABLE` at call 24 (`8` errors total); `sigma67` ended on HTTP `429` at call 23 (`9` errors total). | `runs/Best/heldout-Best/olofk__fusesoc-776_interface__eQRThQB/agent/pi.txt`, `runs/Best/heldout-Best/sigma67__ytmusicapi-909_interfac__jDxJqLf/agent/pi.txt` | Upstream Gemini transient capacity (`503`) and `flash-lite` Free Tier quota (`429`); after `P2` could not enter non-Google `3.5-flash` mid-loop, calls stopped. | Accepted Free Tier provider gap (`KNOWN_GAPS.md` §2/§4). |
+| **Gemini Free Tier `20` RPD `429` exhaustion** | `copier-org__copier-2646` (call 22), `nesquena`, `olofk`, `pyinfra`, `sigma67` (Call 1) | `A` | `copier` ran 20 valid calls (`$0.25120`) before socket reset + `429`; other 4 tasks hit `429 RESOURCE_EXHAUSTED (limit: 20)` on Call 1 (`$0.00000`). | `runs/A/heldout-A/copier-org__copier-2646__4FbFCTc/agent/pi.txt`, `runs/A/heldout-A/sigma67__ytmusicapi-909_interfac__nnhJDpp/agent/pi.txt` | Gemini API Free Tier limits `gemini-3.5-flash` / `3.6-flash` to `20` requests/day per project (`GenerateRequestsPerDayPerProjectPerModel-FreeTier`). | Disclosed quota constraint (`KNOWN_GAPS.md` §2). |
+| Pre-fix infrastructure aborts (`runs/aborted/`) | All 5 tasks (`Best` attempt 1, `A` attempt 1) | `Best`, `A` | `Best` attempt 1 aborted on `401 ACCOUNT_STATE_INVALID` (`3/5` tasks); `A` attempt 1 exited before calling Google (`No API key found for google.`). | `runs/aborted/heldout-Best-401/`, `runs/aborted/heldout-A-no-env-key/` | `Best` attempt 1 hit a deactivated service-account key in `.env`; `A` attempt 1 exposed `PinnedPi.exec_as_agent` not forwarding `_PROVIDER_KEY_VARS`. | Replaced `.env` key; fixed `PinnedPi` in `scripts/harbor_routed_pi.py` before final `A`/`Best` runs. |

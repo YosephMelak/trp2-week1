@@ -2,7 +2,7 @@
 
 **TRP2 Week 1:** A cache-aware, policy-governed model routing plugin for `@earendil-works/pi-coding-agent` (`1.8.0`), evaluated on `SWE-rebench` via `harbor` (`0.28.0`).
 
-> **Status:** Phase 0–3 exit gates passed; **Phase 4 tuning & pre-freeze audit complete** (plugin and `POLICY.md` v`1.1.0` frozen). Real Harbor non-held-out `SWE-rebench` tuning (`spulec__freezegun-582` `1/1`, reward `1.0`, `72.0%` cache hit rate) is archived under `runs/tuning/tuning-freezegun-rule-v2/`; live Level 2 `routed_subtask` and `llm-classifier` probes are under `runs/phase4/probes/`. Residual gaps (including the `20 RPD` Gemini Free Tier quota risk on `gemini-3.5-flash`) are disclosed in [`KNOWN_GAPS.md`](KNOWN_GAPS.md); the held-out `A`/`B`/`Best` sweep awaits `HELDOUT.md` (Phase 5).
+> **Status:** Phases 0–6 complete (`POLICY.md` v`1.1.0` frozen at commit `4b151a0`; shared [`HELDOUT.md`](HELDOUT.md) committed at `bce3f8e`). All **15 Phase 5 held-out trials** (`A`, `B`, `Best` × 5 `SWE-rebench` tasks) and `59` synced `Best` decision records are archived in `runs/` and `traces/`: `Best` passed **`1/5`** (`$0.21461` total, `77.0%` cache hit rate) vs. `B` **`0/5`** (`$0.00524`, Groq `8,000 TPM` `429`s) and `A` **`0/5`** (`$0.25120` on `copier`, truncated by Gemini Free Tier `20` RPD `429`). See [`RESULTS.md`](RESULTS.md), [`FAILURES.md`](FAILURES.md) (Brier `0.1012`), [`CLAIMS.md`](CLAIMS.md), [`KNOWN_GAPS.md`](KNOWN_GAPS.md), and [`MEMO.md`](MEMO.md).
 
 ---
 
@@ -23,9 +23,11 @@ powershell -ExecutionPolicy Bypass -File .\scripts\run-harbor.ps1 -Config Best -
 powershell -ExecutionPolicy Bypass -File .\scripts\run-harbor.ps1 -Config Best -TaskIdsFile HELDOUT.md
 ```
 
-### 3. Run Unit Tests
+### 3. Verify Results, Brier Score & Unit Tests
 ```powershell
 node --experimental-strip-types --test test/router.test.ts test/policy-parity.test.ts
+python scripts/aggregate-results.py --runs-root runs --heldout HELDOUT.md --out RESULTS.generated.md --sync-traces traces
+python scripts/brier-score.py --outcome cheap-lane-429s=1 --outcome warm-on-paper=1 --outcome payments-on-the-cheap-lane=0 --outcome missing-thought-signature=0
 ```
 
 ---
@@ -43,9 +45,9 @@ node --experimental-strip-types --test test/router.test.ts test/policy-parity.te
 
 ## Repository Layout
 
-- `POLICY.md` & [policy/copperline-policy.json](file:///d:/TRP/TRP_2%20Week%201/policy/copperline-policy.json) — Versioned `1.1.0` routing policy: allowed models/efforts, cost ceilings, latency target, sensitive-path floors, step-up/down/no-switch rules, and the non-bypassable floor invariant
+- `POLICY.md` & [policy/copperline-policy.json](policy/copperline-policy.json) — Versioned `1.1.0` routing policy: allowed models/efforts, cost ceilings, latency target, sensitive-path floors, step-up/down/no-switch rules, and the non-bypassable floor invariant
 - `DESIGN.md` — Module contracts, Level 1/2 routing contexts and costs, switch-cost math, switch losses, compaction handling, and Phase 0 empirical checks
-- `HELDOUT.md`, `PREDICTIONS.md`, `RESULTS.md`, `FAILURES.md`, `CLAIMS.md`, `KNOWN_GAPS.md`, `MEMO.md` — Held-out list, frozen predictions, results, failures, claims, disclosed gaps, and final memo. Placeholders are clearly marked where Phase 5/6 data does not exist yet.
+- `HELDOUT.md`, `PREDICTIONS.md`, `RESULTS.md`, `FAILURES.md`, `CLAIMS.md`, `KNOWN_GAPS.md`, `MEMO.md` — Shared 5-task held-out list, frozen predictions, aggregated held-out results, failure & Brier analysis, calibrated claims, disclosed gaps, and VP executive memo.
 - `src/` — Pi plugin implementation (engines, policy engine, switch-cost model, signals, sub-task runner, tracer, `/route`)
 - `scripts/` — Install, Harbor runner, results aggregator (`aggregate-results.py`), Brier scorer (`brier-score.py`), and Sim Hours precheck
 - `interim/` — Sim Hours world, scenarios, `ADMISSION.md`, and `SOURCES.md` (Phase 3)

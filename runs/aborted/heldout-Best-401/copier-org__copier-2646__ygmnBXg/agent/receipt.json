@@ -1,0 +1,32 @@
+{
+  "taskId": "copier-org__copier-2646__ygmnBXg",
+  "runId": "copier-org__copier-2646__ygmnBXg",
+  "policyVersion": "1.1.0",
+  "engineName": "rule-scorer",
+  "totalCalls": 1,
+  "subtaskCalls": 0,
+  "switches": 1,
+  "compactions": 0,
+  "killSwitchOverrides": [],
+  "modelMix": {
+    "groq/openai/gpt-oss-20b": {
+      "calls": 1,
+      "costUsd": 0,
+      "inputTokens": 0,
+      "cachedTokens": 0,
+      "outputTokens": 0
+    }
+  },
+  "totals": {
+    "cachedInputTokens": 0,
+    "uncachedInputTokens": 0,
+    "cacheWriteTokens": 0,
+    "outputTokens": 0,
+    "cacheHitRate": 0,
+    "actualCostUsd": 0,
+    "estimatedConfigACostUsd": 0,
+    "estimatedSavingsUsd": 0,
+    "estimatedCostNote": "ESTIMATE ONLY: Assumes Config A (google/gemini-3.5-flash) processed the same token volume with 70% implicit cache hit after turn 1."
+  },
+  "outcome": "error"
+}

@@ -102,31 +102,31 @@
 
 ## Phase 5: Held-Out Evaluation on `SWE-rebench` via Harbor (Friday–Saturday)
 
-- [ ] **Step 5.1 — Commit `HELDOUT.md`:** Committed the shared list of `SWE-rebench` task IDs **completely unchanged**.
-- [ ] **Step 5.2 — Config A Runs (`runs/`):** Ran Pi pinned to strongest pool model at default effort on **100%** of `HELDOUT.md` IDs.
-- [ ] **Step 5.2 — Config B Runs (`runs/`):** Ran Pi pinned to cheapest pool model on **100%** of `HELDOUT.md` IDs.
-- [ ] **Step 5.2 — Config Best Runs (`runs/` + `traces/`):** Ran Pi with frozen plugin + named best engine on **100%** of `HELDOUT.md` IDs, capturing outputs, receipts, and JSONL traces.
-- [ ] **Phase 5 Exit Gate:** `runs/` and `traces/` contain complete, uncontaminated outputs for `A`, `B`, and `Best` on every single ID in `HELDOUT.md`.
+- [x] **Step 5.1 — Commit `HELDOUT.md`:** Committed the shared list of 5 `SWE-rebench` task IDs **completely unchanged** at commit `bce3f8e`.
+- [x] **Step 5.2 — Config A Runs (`runs/`):** Ran Pi pinned to `google/gemini-3.5-flash` at default effort (`medium`) on **100%** (`5/5`) of `HELDOUT.md` IDs under `runs/A/heldout-A/` (after fixing `PinnedPi` `_PROVIDER_KEY_VARS` forwarding in `scripts/harbor_routed_pi.py`; hit Gemini Free Tier `20` RPD `429` after 20 calls on `copier` and Call 1 on tasks 2–5).
+- [x] **Step 5.2 — Config B Runs (`runs/`):** Ran Pi pinned to `groq/openai/gpt-oss-20b` on **100%** (`5/5`) of `HELDOUT.md` IDs under `runs/B/heldout-B/` (`0/5` passed; 4 Groq `8,000 TPM` `429`s + 1 `AgentTimeoutError`).
+- [x] **Step 5.2 — Config Best Runs (`runs/` + `traces/`):** Ran Pi with frozen `v1.1.0` plugin + `rule-scorer` on **100%** (`5/5`) of `HELDOUT.md` IDs under `runs/Best/heldout-Best/`, capturing `1/5` pass (`pyinfra-dev__pyinfra-1679_interface`), receipts, and `59` JSONL trace records synced to `traces/`.
+- [x] **Phase 5 Exit Gate:** `runs/` and `traces/` contain complete archived outputs for `A`, `B`, and `Best` on every ID in `HELDOUT.md` (with `runs/aborted/` preserving the two pre-fix aborted attempts outside `runs/A`/`runs/Best`).
 
 ---
 
 ## Phase 6: Final Reporting, Calibration & Submission (Due Sat 20:00 UTC — 70%)
 
-- [ ] **Step 6.1 — `RESULTS.md`:** Generated from `runs/` and `traces/` with a single comparison table (`A`, `B`, `Best` on all `HELDOUT.md` IDs) showing:
-  - [ ] Passed / total tasks
-  - [ ] Cost per passed task (split: cached input, uncached input, output)
-  - [ ] Cache hit rate
-  - [ ] Median latency per LLM call
-  - [ ] Wall-clock time per task
-  - [ ] Number of switches
-  - [ ] Plain statement of where `Best` did worse than `A`
-- [ ] **Step 6.2 — `FAILURES.md`:** Logged every plugin failure from runs, matched to `PREDICTIONS.md`, computed honest **Brier score**, and explained misses.
-- [ ] **Step 6.3 — `CLAIMS.md`:** Every claim backed by exact files/traces and calibrated confidence; includes Confidence Statement (`Intent × Guiderails × Verification × Evidence`) naming weakest factor.
-- [ ] **Step 6.3 — `KNOWN_GAPS.md`:** Disclosed every known gap/limitation so grading finds zero undisclosed gaps.
-- [ ] **Step 6.4 — `MEMO.md` (`<= 1` page):** Addressed to Copperline VP of Engineering — leads with recommendation supported by data, states savings & costs, explains `/route` + receipts, and gives 1-command off switch.
-- [ ] **Step 6.4 — `DESIGN.md` (`<= 2` pages) & `README.md`:** Finalized `DESIGN.md` (with mid-run switch test) and `README.md` (1-command install, 1-command Harbor run, pinned Pi/Harbor/adapter versions, credits).
+- [x] **Step 6.1 — `RESULTS.md`:** Generated from `runs/` and `traces/` via `scripts/aggregate-results.py` with the single comparison table (`A`, `B`, `Best` on all 5 `HELDOUT.md` IDs) showing:
+  - [x] Passed / total tasks (`A`: `0/5`, `B`: `0/5`, `Best`: `1/5`)
+  - [x] Cost per passed task (split: cached input `$0.03291`, uncached input `$0.09827`, output `$0.08344`; total `$0.21461`)
+  - [x] Cache hit rate (`A`: `61.8%`, `B`: `1.8%`, `Best`: `77.0%`)
+  - [x] Median latency per LLM call (`A`: `6,396 ms`, `B`: `500 ms`, `Best`: `5,951 ms`)
+  - [x] Wall-clock time per task (`A`: `166.1 s`, `B`: `235.0 s`, `Best`: `504.8 s` median + all 15 per-task durations)
+  - [x] Number of switches (`A`: `0`, `B`: `0`, `Best`: `2`)
+  - [x] Plain statement of where `Best` did worse than `A` (median wall-clock `504.8 s` vs. `166.1 s`; `copier` Turn-0 step-down failure vs. `20` valid `A` calls; `429` baseline caveat)
+- [x] **Step 6.2 — `FAILURES.md`:** Logged every held-out failure from `runs/` and `traces/`, matched to `PREDICTIONS.md`, computed honest **Brier score** (`0.1012` via `scripts/brier-score.py`), and explained both non-occurring misses (`payments-on-the-cheap-lane`, `missing-thought-signature`).
+- [x] **Step 6.3 — `CLAIMS.md`:** Every claim backed by exact files/traces and calibrated confidence; includes Confidence Statement (`Intent × Guiderails × Verification × Evidence`) naming `Evidence` as weakest factor.
+- [x] **Step 6.3 — `KNOWN_GAPS.md`:** Disclosed every known gap/limitation (`20` RPD Config `A` truncation, `runs/aborted/`, Turn-0 step-downs, `P5` deadlock, `subtaskCalls: 0`, `2.002×` estimate drift, `warm_misses_above_min: 5`).
+- [x] **Step 6.4 — `MEMO.md` (`<= 1` page):** Addressed to Copperline VP of Engineering — leads with conditional-pilot recommendation supported by data, states savings & costs, explains `/route` + receipts, and gives 1-command off switch (`/route off`).
+- [x] **Step 6.4 — `DESIGN.md` (`<= 2` pages) & `README.md`:** Finalized `DESIGN.md` (with mid-run switch test and Phase 5 pointer) and `README.md` (1-command install, 1-command Harbor run, pinned Pi/Harbor/adapter versions, credits).
 - [ ] **Step 6.5 — Final Interview & Integrity Gate Check:**
-  - [ ] Every number in `RESULTS.md`, `MEMO.md`, and `CLAIMS.md` traces directly to `runs/` and `traces/`.
-  - [ ] Practiced explaining **5 drawn JSONL decision records** from `traces/` (model, reason, stay vs. switch cost).
-  - [ ] Can explain every module, switch loss, compaction reset, policy rule, Brier miss, weakest claim, and Ownership finding without the agent.
-- [ ] **Phase 6 Exit Gate:** Repo link + final commit hash submitted before **Saturday 20:00 UTC**.
+  - [x] Every number in `RESULTS.md`, `MEMO.md`, and `CLAIMS.md` traces directly to `runs/` and `traces/`.
+  - [ ] Practice explaining **5 drawn JSONL decision records** from `traces/` (model, reason, stay vs. switch cost) without the agent.
+  - [ ] Review module boundaries, switch loss, compaction reset, policy rules, Brier miss, weakest claim, and Ownership finding before submitting.
+- [ ] **Phase 6 Exit Gate:** Push final commit and submit repo link + final commit hash before **Saturday 20:00 UTC**.
