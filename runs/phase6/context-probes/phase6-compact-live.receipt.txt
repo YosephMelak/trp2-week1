@@ -1,0 +1,9 @@
+=== Copperline Task Receipt (phase6-compact-live) ===
+Policy: v1.1.0 | Engine: rule-scorer | Calls: 4 (subtasks: 0) | Switches: 1 | Compactions: 1
+Model Mix:
+  - google/gemini-3.5-flash-lite: 3 call(s), $0.00525 (cached=6190, in=9062, out=938)
+  - groq/openai/gpt-oss-20b: 1 call(s), $0.00016 (cached=0, in=896, out=20)
+Cache Hit Rate: 38.3% (cached=6190, uncached=9958, out=958)
+Actual Cost: $0.00541
+Estimated Cost if Pinned to Config A: $0.03284 [ESTIMATE]
+Estimated Savings vs. Config A: $0.02744 (ESTIMATE ONLY: Assumes Config A (google/gemini-3.5-flash) processed the same token volume with 70% implicit cache hit after turn 1.)

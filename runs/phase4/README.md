@@ -18,7 +18,7 @@ This directory indexes the Phase 4 live probes (`runs/phase4/probes/`), the `Pin
 | `probes/subtask-traces/` | Non-sensitive `routed_subtask` (`calc.py` + `test_calc.py`) | Child ran with `--extension /router/index.ts`, routed to `groq/openai/gpt-oss-20b:low`, wrote its own child trace/receipt, and preserved `parent.receipt.json`. |
 | `probes/sensitive-subtask-traces/` | Parent reads `payments/ledger.py`, then calls `routed_subtask` on `calc.py` | Parent propagated `COPPERLINE_INHERITED_SENSITIVE_PATHS`; child `PolicyEngine` overrode `rule-scorer` via `P3_SENSITIVE_PATH_FLOOR` to `google/gemini-3.5-flash:medium`. Turn 2 hit the Gemini Free Tier `20 RPD` cap (`429`). |
 | `probes/llm-classifier-traces/` | Engine swap via `COPPERLINE_ROUTER_ENGINE=llm-classifier` | Swapped with zero policy edits; classifier suggested `groq/openai/gpt-oss-20b:low` (`conf=0.99`), task passed in 2 calls (`587 ms`, `694 ms`). |
-| `probes/compact-traces/` | Attempted live `ctx.compact()` under `--no-session` | Pi cancelled compaction (`"Compaction cancelled"`), disclosed honestly in `KNOWN_GAPS.md`. |
+| `probes/compact-traces/` | Attempted live `ctx.compact()` under `--no-session` | Pi cancelled compaction (`"Compaction cancelled"`), disclosed in `KNOWN_GAPS.md` and subsequently resolved live via `pi --mode rpc --session-dir` in [`../phase6/context-probes/`](../phase6/context-probes/). |
 
 ## 3. Non-Held-Out `SWE-rebench` Tuning (`../tuning/`)
 

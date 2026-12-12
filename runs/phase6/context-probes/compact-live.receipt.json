@@ -1,0 +1,39 @@
+{
+  "taskId": "phase6-compact-live",
+  "runId": "phase6-compact-live",
+  "policyVersion": "1.1.0",
+  "engineName": "rule-scorer",
+  "totalCalls": 4,
+  "subtaskCalls": 0,
+  "switches": 1,
+  "compactions": 1,
+  "killSwitchOverrides": [],
+  "modelMix": {
+    "google/gemini-3.5-flash-lite": {
+      "calls": 3,
+      "costUsd": 0.005249,
+      "inputTokens": 9062,
+      "cachedTokens": 6190,
+      "outputTokens": 938
+    },
+    "groq/openai/gpt-oss-20b": {
+      "calls": 1,
+      "costUsd": 0.00016,
+      "inputTokens": 896,
+      "cachedTokens": 0,
+      "outputTokens": 20
+    }
+  },
+  "totals": {
+    "cachedInputTokens": 6190,
+    "uncachedInputTokens": 9958,
+    "cacheWriteTokens": 0,
+    "outputTokens": 958,
+    "cacheHitRate": 0.383,
+    "actualCostUsd": 0.005409,
+    "estimatedConfigACostUsd": 0.032844,
+    "estimatedSavingsUsd": 0.027435,
+    "estimatedCostNote": "ESTIMATE ONLY: Assumes Config A (google/gemini-3.5-flash) processed the same token volume with 70% implicit cache hit after turn 1."
+  },
+  "outcome": "pass"
+}

@@ -1,0 +1,5 @@
+{"ts":"2026-12-12T12:42:53.410Z","event":"before_provider_request","systemSha16":"12ae32cb1ec02d01","firstMessageSha16":"1471084a51572271","messageCount":1}
+{"ts":"2026-12-12T12:42:55.522Z","event":"before_provider_request","systemSha16":"12ae32cb1ec02d01","firstMessageSha16":"1471084a51572271","messageCount":3}
+{"ts":"2026-12-12T12:42:57.777Z","event":"before_provider_request","systemSha16":"12ae32cb1ec02d01","firstMessageSha16":"1471084a51572271","messageCount":5}
+{"ts":"2026-12-12T12:43:07.399Z","event":"session_compact","tokensBefore":5938,"firstKeptEntryId":"633220d2"}
+{"ts":"2026-12-12T12:43:07.454Z","event":"before_provider_request","systemSha16":"12ae32cb1ec02d01","firstMessageSha16":"154c537f0cdd81a5","messageCount":4}
