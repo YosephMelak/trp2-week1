@@ -109,10 +109,11 @@ Two non-fatal notes:
 
 - **Proves:** the real router loads in Harbor, routes a live call, switches models
   (`switches: 1`), writes JSONL decisions and a receipt, and the task passes.
-- **Does not prove:** a live Level 2 `routed_subtask` child enforces the floor.
-  The smoke task never calls the sub-task tool. That is the residual G7 gap
-  recorded in [`../../KNOWN_GAPS.md`](../../KNOWN_GAPS.md), and it remains for a
-  later run.
+- **Does not prove (at Phase 2 time):** a live Level 2 `routed_subtask` child enforces the floor.
+  The smoke task never calls the sub-task tool. That was the Phase 2 residual G7 gap
+  recorded in [`../../KNOWN_GAPS.md`](../../KNOWN_GAPS.md), later closed in Phase 4 via
+  [`../phase4/probes/subtask-traces/`](../phase4/probes/subtask-traces/) and
+  [`../phase4/probes/sensitive-subtask-traces/`](../phase4/probes/sensitive-subtask-traces/).
 - **Code version:** this run used the Phase 2 parity-fixed code (`rejected`
   appears in the trace), including the G1–G5/G7 fixes guarded by
   `test/router.test.ts`.

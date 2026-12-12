@@ -666,3 +666,97 @@ test("SignalTracker inherits sensitive lock, counts subtask cost, and TraceLogge
     rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test("Worked break-even economics examples match SwitchCostModel (DESIGN.md §3)", () => {
+  const cost = new SwitchCostModel(policy);
+  const t0 = 1_000_000;
+
+  // Case 1 (approved): warm gemini-3.5-flash -> cold flash-lite at P=20,000, O=350 -> breakEvenTurns=2
+  cost.recordCall("google/gemini-3.5-flash", 350, t0);
+  const approved = cost.estimate("google/gemini-3.5-flash", "medium", "google/gemini-3.5-flash-lite", "medium", 20_000, t0 + 10_000);
+  assert.equal(approved.cacheWarm, true);
+  assert.equal(approved.stayEstimateUsd, 0.00615);
+  assert.equal(approved.switchEstimateUsd, 0.006875);
+  assert.equal(approved.targetWarmTurnUsd, 0.001475);
+  assert.equal(approved.breakEvenTurns, 2);
+
+  // Case 2 (blocked): warm flash-lite -> cold gpt-oss-20b at P=4,500, O=150 -> breakEvenTurns=8 (>3)
+  const cost2 = new SwitchCostModel(policy);
+  cost2.recordCall("google/gemini-3.5-flash-lite", 150, t0);
+  const blocked = cost2.estimate("google/gemini-3.5-flash-lite", "medium", "groq/openai/gpt-oss-20b", "low", 4_500, t0 + 10_000);
+  assert.equal(blocked.cacheWarm, true);
+  assert.equal(blocked.stayEstimateUsd, 0.00051);
+  assert.equal(blocked.switchEstimateUsd, 0.000819);
+  assert.equal(blocked.targetWarmTurnUsd, 0.000459);
+  assert.equal(blocked.breakEvenTurns, 8);
+});
+
+test("Context integrity: compaction reset opens cold switch and src/index.ts hooks stay read-only", () => {
+  const indexSrc = readFileSync(new URL("../src/index.ts", import.meta.url), "utf8");
+
+  // 1. Verify src/index.ts hooks return undefined and never rewrite payload/systemPrompt.
+  const beforeAgentStartMatch = indexSrc.match(/pi\.on\("before_agent_start",[\s\S]*?return undefined;[^\n]*/);
+  const beforeReqMatch = indexSrc.match(/pi\.on\("before_provider_request",[\s\S]*?return undefined;/);
+  const compactMatch = indexSrc.match(/pi\.on\("session_compact",[\s\S]*?observeCompaction\(/);
+  assert.ok(beforeAgentStartMatch, "before_agent_start must return undefined without mutating prefix");
+  assert.ok(beforeReqMatch, "before_provider_request must be read-only and return undefined");
+  assert.ok(compactMatch, "session_compact must trigger recordCompaction and observeCompaction");
+
+  // 2. Verify compaction clears warmth, updates signals/receipt compactions, and sets breakEvenTurns=1.
+  const cost = new SwitchCostModel(policy);
+  const signals = new SignalTracker(policy);
+  const engine = new PolicyEngine(policy);
+  const t0 = 1_000_000;
+  cost.recordCall("google/gemini-3.5-flash-lite", 350, t0);
+  signals.observePrefixTokens(8_000);
+  assert.equal(cost.isCacheWarm("google/gemini-3.5-flash-lite", 8_000, t0 + 5_000), true);
+
+  cost.recordCompaction();
+  signals.observeCompaction(24_000);
+  assert.equal(cost.getCompactionCount(), 1);
+  assert.equal(cost.isCompactionResetPending(), true);
+  assert.equal(cost.isCacheWarm("google/gemini-3.5-flash-lite", 3_500, t0 + 6_000), false);
+
+  signals.advanceTurn(false);
+  signals.advanceTurn(false);
+  signals.advanceTurn(false);
+  const snap = signals.snapshot();
+  signals.observePrefixTokens(3_500);
+  const postCompactSnap = signals.snapshot();
+  const decision = engine.evaluate({
+    advice: {
+      engineName: "rule-scorer",
+      suggestedModel: "groq/openai/gpt-oss-20b",
+      suggestedEffort: "low",
+      confidence: 0.9,
+      rationale: "routine post-compaction",
+    },
+    signals: postCompactSnap,
+    currentModel: "google/gemini-3.5-flash-lite",
+    currentEffort: "medium",
+    killSwitchActive: false,
+    pinnedModelOverride: null,
+    estimateForTarget: (m, e) => cost.estimate("google/gemini-3.5-flash-lite", "medium", m, e, 3_500, t0 + 6_000),
+    nowMs: t0 + 6_000,
+  });
+  assert.equal(decision.economics.compactionReset, true);
+  assert.equal(decision.economics.cacheWarm, false);
+  assert.equal(decision.economics.breakEvenTurns, 1);
+  assert.equal(decision.finalModel, "groq/openai/gpt-oss-20b");
+
+  const tmp = mkdtempSync(join(tmpdir(), "copperline-ctx-"));
+  try {
+    const logger = new TraceLogger({
+      policy,
+      taskId: "ctx-task",
+      runId: "ctx-run",
+      engineName: "rule-scorer",
+      traceDir: tmp,
+      receiptPath: join(tmp, "receipt.json"),
+    });
+    const receipt = logger.finalize("pass", cost.getCompactionCount());
+    assert.equal(receipt.compactions, 1);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});

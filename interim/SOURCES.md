@@ -1,6 +1,6 @@
 # Interim sources (`interim/SOURCES.md`)
 
-Each mechanism in our Sim Hours world `software/copperline-agent` ([world.yaml](world/world.yaml)) and its four scenarios, with where it is documented (source alias from [TRP2 Week 1.md](../TRP2%20Week%201.md)) or where we observed it ourselves.
+Each mechanism in our Sim Hours world `software/copperline-agent` ([world.yaml](world/world.yaml)) and its four scenarios, with where it is documented (source alias from the TRP2 Week 1 brief) or where we observed it ourselves.
 
 Sim Hours has no "model router" or "prompt cache" component kind. Each scenario therefore uses the closest catalog fault mechanism that has a simulation driver, so Admission can compute the symptom. The table gives the Copperline mechanism and the catalog stand-in side by side.
 

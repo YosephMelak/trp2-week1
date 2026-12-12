@@ -1,7 +1,7 @@
 # Copperline Pi Routing Policy (`POLICY.md`)
 
 **Policy Version:** `1.1.0`<br>
-**Spec Level:** `spec-anchored` (Böckeler 2025) — this file is the human-readable contract; [policy/copperline-policy.json](file:///d:/TRP/TRP_2%20Week%201/policy/copperline-policy.json) is the versioned machine-readable contract the runtime loads. The two must agree 1:1; a mismatch is a defect. Known code-parity gaps are disclosed in [KNOWN_GAPS.md](file:///d:/TRP/TRP_2%20Week%201/KNOWN_GAPS.md).<br>
+**Spec Level:** `spec-anchored` (Böckeler 2025) — this file is the human-readable contract; [policy/copperline-policy.json](policy/copperline-policy.json) is the versioned machine-readable contract the runtime loads. The two must agree 1:1; a mismatch is a defect. Known code-parity gaps are disclosed in [KNOWN_GAPS.md](KNOWN_GAPS.md).<br>
 **Owner:** Copperline Internal Tooling Team<br>
 **Audience:** Engineering leadership, security/payments reviewers, and engineers using Pi.
 
@@ -102,6 +102,8 @@ Stepping down to a cheaper tier is permitted **only when ALL 5 conditions hold**
 ### No-Switch Rules
 
 1. **Warm-Cache Hold:** If `isCacheWarm === true` and switching increases next-call cost (`switchEstimateUsd > stayEstimateUsd`) with `breakEvenTurns > 3`, reject the switch and stay.
+   - *Worked approved case (`breakEvenTurns = 2 <= 3`):* Warm `google/gemini-3.5-flash` → cold `google/gemini-3.5-flash-lite` at `P = 20,000`, `O = 350`: `stay = $0.006150`, `switch = $0.006875` (`+$0.000725` penalty), `targetWarmTurn = $0.001475` (`$0.004675/turn` saving) → `ceil(0.000725 / 0.004675) + 1 = 2 <= 3` (or `breakEvenTurns = 1` when cold after compaction: `stay = $0.033150 > switch = $0.006875`).
+   - *Worked blocked case (`breakEvenTurns = 8 > 3`):* Warm `google/gemini-3.5-flash-lite` → cold `groq/openai/gpt-oss-20b` at `P = 4,500`, `O = 150`: `stay = $0.000510`, `switch = $0.000819` (`+$0.000309` penalty), `targetWarmTurn = $0.000459` (`$0.000051/turn` saving) → `ceil(0.000309 / 0.000051) + 1 = 8 > 3` (`P7a_WARM_CACHE_HOLD`).
 2. **Effort-Change Cache Gate:** On models where `effortChangeResetsCache === true` (`google/gemini-3.5-flash`, `google/gemini-3.5-flash-lite`), an effort change invalidates the cache and must pass the same `SwitchCostModel` gate as a model switch.
 3. **Cooldown Hold:** If `turnsSinceLastSwitch < 2` and no step-up, TPM guardrail, or sensitive-path rule fires, stay on the current model.
 4. **Active Floor Hold:** An active sensitive-path lock or step-up floor is itself a no-switch-to-cheaper rule. A cheaper model is not eligible until the floor is cleared or an explicit `P8` override is issued.
@@ -125,7 +127,7 @@ Stepping down to a cheaper tier is permitted **only when ALL 5 conditions hold**
 
 ## 7. Policy Change Control
 
-- Any change to a threshold, pattern, model, or rule bumps the `version` in both this file and [policy/copperline-policy.json](file:///d:/TRP/TRP_2%20Week%201/policy/copperline-policy.json).
+- Any change to a threshold, pattern, model, or rule bumps the `version` in both this file and [policy/copperline-policy.json](policy/copperline-policy.json).
 - A policy change must be checked against past traces before it is used on a new run; `traces/` exists for that replay.
 - Held-out tasks are never used to tune thresholds. Tuning uses non-held-out `SWE-rebench` tasks only.
 - The runtime reads the JSON. If this document and the JSON disagree, the discrepancy is a defect to fix before the next run.
